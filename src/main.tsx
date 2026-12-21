@@ -5,5 +5,5 @@ import FoodIngredientApp from './FoodIngredientApp.tsx'
 createRoot(document.getElementById('root')!).render(
   <StrictMode> 
     <FoodIngredientApp />
-  </StrictMode>,
+  </StrictMode>
 )
