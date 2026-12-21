@@ -10,6 +10,8 @@ import HqOrderList from "./pages/order/HqOrderList";
 import StoreOrderList from "./pages/order/StoreOrderList";
 import IngredientList from "./pages/ingredient/IngredientList";
 import GuestOnly from "./layouts/GuestOnly";
+import StoreInventoryList from "./pages/inventory/StoreInventoryList";
+import HqInventoryList from "./pages/inventory/HqInventoryList";
 
 export default function FoodingredientApp() {
     return (
@@ -25,6 +27,7 @@ export default function FoodingredientApp() {
                     <Route path="/hq/disposalstatistics" element={<HqDisposalStatistics />} />
                     
                     {/* 본사 재고 관리 */}
+                    <Route path="/hq/inventorys" element={<HqInventoryList />} />
                     {/* 본사 식재료 관리 */}
                     <Route path="/hq/ingredients" element={<IngredientList />} />
                     {/* 본사 판매 관리 */}
@@ -36,6 +39,7 @@ export default function FoodingredientApp() {
                     {/* 직영점 폐기 관리 */}
                     <Route path="/store/disposals" element={<StoreDisposal />} />
                     {/* 직영점 재고 관리 */}
+                    <Route path="/store/inventorys" element={<StoreInventoryList />} />
                     {/* 직영점 판매 관리 */}
 
                     {/* 직영점 발주 관리 */}
