@@ -6,10 +6,12 @@ import { formatDateTime, formatNumber } from "../../utils/format";
 import type { InventoryBatch } from "./inventoryTypes";
 import "./inventory.css";
 
+
 interface Props {
     storeId: number;
     ingredientId: number;
     ingredientName: string;
+    mode?: "store" | "hq"; // 직영점 폐기 요청(기본) / 본사 폐기 등록
     onClose: (changed: boolean) => void; // changed: 폐기 요청을 등록했는지
 }
 
@@ -41,7 +43,8 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
     );
 }
 
-export default function InventoryDisposalModal({ storeId, ingredientId, ingredientName, onClose }: Props) {
+export default function InventoryDisposalModal({ storeId, ingredientId, ingredientName, mode = "store", onClose }: Props) {
+    const isHq = mode === "hq";
     const [batches, setBatches] = useState<InventoryBatch[]>([]);
     const [batchId, setBatchId] = useState("");          // 선택한 입고 건
     const [types, setTypes] = useState<string[]>([]);    // 폐기 유형 목록
@@ -110,7 +113,8 @@ export default function InventoryDisposalModal({ storeId, ingredientId, ingredie
         e.preventDefault();
         if (!confirm("선택한 입고 건의 남은 수량 전체를 폐기 요청하시겠습니까?")) return;
 
-        api.post("/api/store/inventory/disposal", {
+            api.post(isHq ? "/api/inventory/disposal" : "/api/store/inventory/disposal", {
+            storeId: isHq ? storeId : undefined, // 본사는 어느 직영점인지 알려야 한다
             ingredientId,
             orderDetailId: Number(batchId),
             processingMethod: form.processingMethod,
@@ -134,7 +138,7 @@ export default function InventoryDisposalModal({ storeId, ingredientId, ingredie
             <div className="dialog">
 
                 <header>
-                    <h3>폐기 요청</h3>
+                    <h3>{isHq ? "폐기 등록" : "폐기 요청"}</h3>
                     <button className="close" onClick={() => onClose(false)}>×</button>
                 </header>
 
