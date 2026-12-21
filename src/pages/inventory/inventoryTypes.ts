@@ -70,3 +70,37 @@ export interface InventoryBatch {
     currentQuantity: number;        // 남은 수량
     orderUnit: string;
 }
+
+
+// 본사 재고 사용 이력 한 줄 (서버 HQInventoryUsageResponseDTO)
+export interface HqInventoryUsage {
+    consumptionAt: string | null;      // 소비기한
+    managementStartAt: string | null;  // 관리시작일시
+    usageQuantity: number;             // 사용개수
+    orderUnit: string;                 // 단위
+}
+
+// 본사 재고 상세 (서버 HQInventoryDetailResponseDTO)
+export interface HqInventoryDetail {
+    // 기본 정보
+    storeName: string;
+    ingredientName: string;
+    currentQuantity: number;
+    orderUnit: string;
+    capacity: number;
+    capacityUnit: string;
+    storageType: string;
+    managementMethod: string | null;
+    expirationPeriod: number;
+    consumptionPeriod: number;
+    summerConsumptionPeriod: number;
+    userName: string | null;
+
+    // 입고 정보
+    manufactureAt: string | null;   // 제조일자
+    expirationDate: string | null;  // 유통기한
+    storeAt: string | null;         // 입고일자
+    orderQuantity: number;          // 입고수량
+
+    usageList: HqInventoryUsage[];
+}
