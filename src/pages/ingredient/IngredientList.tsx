@@ -5,6 +5,7 @@ import { formatNumber } from "../../utils/format";
 import type { PageResult } from "../../utils/types";
 import Pagination from "../../components/Pagination";
 import type { Ingredient } from "./ingredientTypes";
+import IngredientDetailModal from "./IngredientDetailModal";
 import "../disposal/Disposal.css"; // 목록 화면 공통 모양을 임시로 빌려 씀
 
 // 검색 조건 기본값 (name 속성과 서버 파라미터 이름이 같다)
@@ -19,6 +20,7 @@ export default function IngredientList() {
     const [result, setResult] = useState<PageResult<Ingredient> | null>(null);
     const [error, setError] = useState(false);
     const [selected, setSelected] = useState<number[]>([]); // 체크한 식재료
+    const [detailId, setDetailId] = useState<number | null>(null); // 상세 모달로 보고 있는 식재료
 
     // 목록 조회
     const search = (page: number, searchFilter = filter) => {
@@ -133,7 +135,7 @@ export default function IngredientList() {
                                     <td>{item.ingredientName}</td>
                                     <td>{formatNumber(item.capacity)} {item.capacityUnit}</td>
                                     <td className="price">{formatNumber(item.supplyPrice)}원</td>
-                                    <td><button>상세</button></td>
+                                    <td><button onClick={() => setDetailId(item.ingredientId)}>상세</button></td>
                                 </tr>
                             ))}
                         </tbody>
@@ -145,6 +147,8 @@ export default function IngredientList() {
                     <button onClick={deleteSelected}>선택항목 삭제</button>
                 </div>
             </section>
+
+            {detailId && <IngredientDetailModal ingredientId={detailId} onClose={() => setDetailId(null)} />}
         </div>
     );
 }
