@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router";
 import Login from "./pages/user/Login";
-import MainLayout from "./layout/MainLayout";
+import MainLayout from "./layouts/MainLayout";
 import HqDisposal from "./pages/disposal/HqDisposal";
 import StoreDisposal from "./pages/disposal/StoreDisposal";
 import HqDisposalStatistics from "./pages/disposal/HqDisposalStatistics";
