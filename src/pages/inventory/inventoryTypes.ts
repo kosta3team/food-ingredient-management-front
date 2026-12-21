@@ -27,3 +27,33 @@ export interface HqInventory {
     consumptionAt: string | null;  // 소비기한
     userName: string;
 }
+
+
+// 직영점 재고 사용 이력 한 줄 (서버 StoreInventoryUsageResponseDTO)
+export interface StoreInventoryUsage {
+    consumptionAt: string | null;      // 소비기한
+    managementStartAt: string | null;  // 관리시작일시
+    expirationAt: string | null;       // 유통기한
+    manufactureAt: string | null;      // 제조일자
+    storeAt: string | null;            // 입고일자
+    orderQuantity: number;             // 입고수량
+    usageQuantity: number;             // 사용개수
+    orderUnit: string;                 // 단위
+}
+
+// 직영점 재고 상세 (서버 StoreInventoryDetailResponseDTO)
+export interface StoreInventoryDetail {
+    storeName: string;
+    ingredientName: string;
+    currentQuantity: number;
+    orderUnit: string;
+    capacity: number;
+    capacityUnit: string;
+    storageType: string;
+    managementMethod: string | null;
+    expirationPeriod: number;
+    consumptionPeriod: number;
+    summerConsumptionPeriod: number;
+    userName: string | null;
+    usageList: StoreInventoryUsage[];
+}
