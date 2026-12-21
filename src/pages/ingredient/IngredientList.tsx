@@ -4,8 +4,9 @@ import api from "../../utils/api";
 import { formatNumber } from "../../utils/format";
 import type { PageResult } from "../../utils/types";
 import Pagination from "../../components/Pagination";
-import type { Ingredient } from "./ingredientTypes";
+import type { Ingredient, IngredientDetail } from "./ingredientTypes";
 import IngredientDetailModal from "./IngredientDetailModal";
+import IngredientFormModal from "./IngredientFormModal";
 import "../disposal/Disposal.css"; // 목록 화면 공통 모양을 임시로 빌려 씀
 
 // 검색 조건 기본값 (name 속성과 서버 파라미터 이름이 같다)
@@ -21,6 +22,7 @@ export default function IngredientList() {
     const [error, setError] = useState(false);
     const [selected, setSelected] = useState<number[]>([]); // 체크한 식재료
     const [detailId, setDetailId] = useState<number | null>(null); // 상세 모달로 보고 있는 식재료
+    const [form, setForm] = useState<{ ingredient: IngredientDetail | null } | null>(null); // 등록/수정 모달 (null: 닫힘, ingredient가 null이면 등록)
 
     // 목록 조회
     const search = (page: number, searchFilter = filter) => {
@@ -145,10 +147,30 @@ export default function IngredientList() {
                 <Pagination result={result} onChange={page => search(page)} />
                      <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
                     <button onClick={deleteSelected}>선택항목 삭제</button>
+                    <button onClick={() => setForm({ ingredient: null })}>식재료 등록</button>
                 </div>
             </section>
 
-            {detailId && <IngredientDetailModal ingredientId={detailId} onClose={() => setDetailId(null)} />}
+            {detailId && (
+                <IngredientDetailModal
+                    ingredientId={detailId}
+                    onClose={() => setDetailId(null)}
+                    onEdit={detail => {
+                        setDetailId(null);
+                        setForm({ ingredient: detail });
+                    }}
+                />
+            )}
+
+                {form && (
+                <IngredientFormModal
+                    ingredient={form.ingredient}
+                    onClose={changed => {
+                        setForm(null);
+                        if (changed) search(1);
+                    }}
+                />
+            )}
         </div>
     );
 }

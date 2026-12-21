@@ -8,6 +8,7 @@ import "./ingredient.css";
 interface Props {
     ingredientId: number;
     onClose: () => void;
+    onEdit: (detail: IngredientDetail) => void; // 수정 버튼: 불러온 상세를 넘겨준다
 }
 
 // "Y" → 사용, "N" → 미사용
@@ -23,7 +24,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
     );
 }
 
-export default function IngredientDetailModal({ ingredientId, onClose }: Props) {
+export default function IngredientDetailModal({ ingredientId, onClose, onEdit }: Props) {
     const [detail, setDetail] = useState<IngredientDetail | null>(null);
 
     // 상세 조회
@@ -105,6 +106,7 @@ export default function IngredientDetailModal({ ingredientId, onClose }: Props) 
                 </div>
 
                 <footer>
+                    <button className="primary" onClick={() => onEdit(detail)}>수정</button>
                     <button onClick={onClose}>닫기</button>
                 </footer>
             </div>
