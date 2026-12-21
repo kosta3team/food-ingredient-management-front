@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>폐기 상세 정보</title>
+
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+</head>
+
+<body>
+
+<div th:fragment="disposalModal"
+     class="modal fade"
+     id="disposalDetailModal"
+     tabindex="-1"
+     aria-labelledby="disposalDetailModalTitle"
+     aria-hidden="true">
+
+    <!--
+        Bootstrap의 display 속성으로 인해
+        hidden 속성이 무시되는 문제 방지
+    -->
+    <style>
+        #disposalDetailModal [hidden] {
+            display: none !important;
+        }
+
+        #disposalDetailModal .disposal-readonly-text {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        #disposalDetailModal .disposal-evidence-image {
+            max-height: 320px;
+            max-width: 100%;
+            object-fit: contain;
+        }
+    </style>
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"
+         style="--bs-modal-width: 44rem; max-width: 44rem">
+
+        <div class="modal-content border rounded-3 shadow-sm">
+
+            <!-- ==================== 모달 헤더 ==================== -->
+            <div class="modal-header">
+
+                <div>
+
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+
+                        <h5 class="modal-title fw-bold mb-0"
+                            id="disposalDetailModalTitle">
+                            폐기 상세 정보
+                        </h5>
+
+                        <!-- 폐기 대상 재고 일련번호 -->
+                        <span class="small text-secondary">
+
+                            폐기 재고일련번호
+
+                            <span id="detailOrderDetailsId"
+                                  class="fw-semibold">—</span>
+
+                        </span>
+
+                    </div>
+
+                    <!-- 폐기 단위 및 상태 -->
+                    <div class="mt-2 d-flex align-items-center gap-2">
+
+                        <span id="detailDisposalScope"
+                              class="badge text-bg-danger fs-6">
+                            —
+                        </span>
+
+                        <span id="detailStatus"
+                              class="badge text-bg-secondary">
+                            —
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <!-- 우측 상단 닫기 버튼 -->
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="닫기">
+                </button>
+
+            </div>
+
+            <!-- ==================== 모달 본문 ==================== -->
+            <div class="modal-body p-3 p-sm-4">
+
+                <form id="disposalModalForm"
+                      enctype="multipart/form-data">
+
+                    <!-- 현재 조회 중인 폐기 일련번호 -->
+                    <input type="hidden"
+                           id="detailDisposalId"
+                           name="disposalId">
+
+                    <!-- ==================== 폐기 정보 ==================== -->
+                    <section class="border rounded-3 p-3 mb-3">
+
+                        <h6 class="fw-bold mb-2">
+                            폐기 정보
+                        </h6>
+
+                        <dl class="row row-cols-1 row-cols-sm-2 gy-2 small mb-0">
+
+                            <!-- 직영점 이름 -->
+                            <div class="col">
+
+                                <dt class="d-inline fw-normal text-secondary me-2">
+                                    직영점 이름
+                                </dt>
+
+                                <dd class="d-inline fw-semibold mb-0"
+                                    id="detailStore">—</dd>
+
+                            </div>
+
+                            <!-- 식재료명 -->
+                            <div class="col">
+
+                                <dt class="d-inline fw-normal text-secondary me-2">
+                                    식재료명
+                                </dt>
+
+                                <dd class="d-inline fw-semibold mb-0"
+                                    id="detailIngredient">—</dd>
+
+                            </div>
+
+                        </dl>
+
+                        <!-- 폐기 단위, 처리 방법, 폐기 수량 -->
+                        <dl class="d-flex flex-wrap gap-2 small mt-3 mb-0">
+
+                            <!-- 처리 단위 -->
+                            <div class="rounded-pill bg-body-tertiary px-3 py-1">
+
+                                <dt class="d-inline fw-normal text-secondary me-2">
+                                    처리 단위
+                                </dt>
+
+                                <dd class="d-inline fw-semibold mb-0"
+                                    id="detailDisposalUnit">—</dd>
+
+                            </div>
+
+                            <!-- 처리 방법 -->
+                            <div class="rounded-pill bg-body-tertiary px-3 py-1">
+
+                                <dt class="d-inline fw-normal text-secondary me-2">
+                                    처리 방법
+                                </dt>
+
+                                <dd class="d-inline fw-semibold mb-0"
+                                    id="detailProcessingMethod">—</dd>
+
+                            </div>
+
+                            <!-- 폐기 수량 -->
+                            <div class="rounded-pill bg-body-tertiary px-3 py-1">
+
+                                <dt class="d-inline fw-normal text-secondary me-2">
+                                    폐기 수량
+                                </dt>
+
+                                <dd class="d-inline fw-semibold mb-0"
+                                    id="detailAmount">—</dd>
+
+                            </div>
+
+                        </dl>
+
+                        <!-- 요청 및 승인/거절 정보 -->
+                        <dl class="row row-cols-1 row-cols-sm-2 gy-2 small mt-3 mb-0">
+
+                            <!-- 폐기 요청 일시 -->
+                            <div class="col">
+
+                                <dt class="fw-normal text-secondary">
+                                    폐기 요청일시
+                                </dt>
+
+                                <dd class="fw-semibold mb-0"
+                                    id="detailReqAt">—</dd>
+
+                            </div>
+
+                            <!-- 폐기 요청 직원 -->
+                            <div class="col">
+
+                                <dt class="fw-normal text-secondary">
+                                    요청 직원
+                                </dt>
+
+                                <dd class="fw-semibold mb-0"
+                                    id="detailRequestUser">—</dd>
+
+                            </div>
+
+                            <!-- 폐기 승인 또는 거절 일시 -->
+                            <div class="col">
+
+                                <dt class="fw-normal text-secondary">
+                                    폐기 승인/거절 일시
+                                </dt>
+
+                                <dd class="fw-semibold mb-0"
+                                    id="detailApprovedAt">—</dd>
+
+                            </div>
+
+                            <!-- 폐기 승인 또는 거절 직원 -->
+                            <div class="col">
+
+                                <dt class="fw-normal text-secondary">
+                                    승인/거절 직원
+                                </dt>
+
+                                <dd class="fw-semibold mb-0"
+                                    id="detailProcessor">—</dd>
+
+                            </div>
+
+                        </dl>
+
+                    </section>
+
+                    <!-- ==================== 폐기 유형 및 사유 ==================== -->
+                    <!-- 수정 기능이 없으므로 조회 전용으로 구성 -->
+                    <section class="border rounded-3 p-3 mb-3">
+
+                        <h6 class="fw-bold mb-3">
+                            폐기 유형 및 사유
+                        </h6>
+
+                        <dl class="row g-2 small mb-0">
+
+                            <!-- 폐기 유형 -->
+                            <div class="col-12 col-sm-6">
+
+                                <dt class="fw-normal text-secondary">
+                                    폐기 유형
+                                </dt>
+
+                                <dd class="fw-semibold mb-0"
+                                    id="detailType">—</dd>
+
+                            </div>
+
+                            <!-- 폐기 사유 -->
+                            <div class="col-12 col-sm-6">
+
+                                <dt class="fw-normal text-secondary">
+                                    폐기 사유
+                                </dt>
+
+                                <dd class="fw-semibold mb-0"
+                                    id="detailReason">—</dd>
+
+                            </div>
+
+                            <!-- 폐기 상세 사유 -->
+                            <div class="col-12 mt-3">
+
+                                <dt class="fw-normal text-secondary mb-1">
+                                    폐기 상세 사유
+                                </dt>
+
+                                <dd id="detailDetailsReason"
+                                    class="border rounded bg-body-tertiary p-2 mb-0 disposal-readonly-text">
+                                    —
+                                </dd>
+
+                            </div>
+
+                        </dl>
+
+                        <!-- ==================== 거절 사유 조회 ==================== -->
+                        <!-- 거절 상태에서만 표시하며 수정 불가능 -->
+                        <div id="rejectionViewArea"
+                             class="mt-3"
+                             hidden>
+
+                            <div class="small fw-semibold text-danger mb-1">
+                                거절 사유
+                            </div>
+
+                            <div id="detailRejectReason"
+                                 class="border rounded bg-body-tertiary p-2 small disposal-readonly-text">
+                                —
+                            </div>
+
+                        </div>
+
+                        <!-- ==================== 거절 사유 입력 ==================== -->
+                        <!-- 요청 상태의 HQ 및 HQ_ADMIN만 활성화 -->
+                        <div id="rejectionInputArea"
+                             class="mt-3"
+                             hidden>
+
+                            <label for="rejectReasonInput"
+                                   class="form-label small fw-semibold text-danger">
+                                거절 사유
+                            </label>
+
+                            <textarea class="form-control form-control-sm"
+                                      id="rejectReasonInput"
+                                      name="rejectReason"
+                                      rows="3"
+                                      maxlength="100"
+                                      placeholder="거절 처리 시 사유를 입력하세요."
+                                      disabled
+                                      readonly></textarea>
+
+                            <div class="form-text">
+                                거절 처리 시에만 필수 입력입니다. (100자 이하)
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <!-- ==================== 금액 정보 ==================== -->
+                    <section class="border rounded-3 p-3 mb-3">
+
+                        <h6 class="fw-bold mb-3">
+                            금액
+                        </h6>
+
+                        <div class="d-flex flex-wrap align-items-center justify-content-center gap-2 gap-sm-3">
+
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+
+                                <span class="small text-secondary">
+                                    단가
+                                </span>
+
+                                <strong id="detailUnitPrice">—</strong>
+
+                                <span>
+                                    원 × 수량
+
+                                    <strong id="detailQuantity">—</strong>
+                                </span>
+
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2">
+
+                                <span aria-hidden="true">=</span>
+
+                                <span class="small text-secondary">
+                                    폐기 비용
+                                </span>
+
+                                <strong class="fs-5 text-primary text-nowrap"
+                                        id="detailTotalPrice">—</strong>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <!-- ==================== 폐기 확인 정보 조회 ==================== -->
+                    <details class="border rounded-3 p-3"
+                             id="disposalConfirmation">
+
+                        <summary class="fw-bold"
+                                 style="cursor: pointer">
+
+                            폐기 확인 정보
+
+                            <span class="small fw-normal text-secondary ms-2">
+                                접기 / 펼치기
+                            </span>
+
+                        </summary>
+
+                        <!-- 요청 또는 거절 상태 안내 -->
+                        <p id="disposalConfirmationMessage"
+                           class="small text-secondary mt-2 mb-0">
+
+                            폐기 승인 후 확인 정보를 볼 수 있습니다.
+
+                        </p>
+
+                        <!-- 승인 및 완료 상태에서 표시 -->
+                        <div id="disposalConfirmationContent"
+                             class="row g-2 mt-0"
+                             hidden>
+
+                            <!-- 폐기 처리 일시 -->
+                            <div class="col-12 col-sm-6">
+
+                                <div class="small text-secondary">
+                                    폐기 처리 일시
+                                </div>
+
+                                <div class="small fw-semibold"
+                                     id="detailDisposedAt">—</div>
+
+                            </div>
+
+                            <!-- 폐기 처리 직원 -->
+                            <div class="col-12 col-sm-6">
+
+                                <div class="small text-secondary">
+                                    폐기 처리 직원
+                                </div>
+
+                                <div class="small fw-semibold"
+                                     id="detailDisposalCheckUser">—</div>
+
+                            </div>
+
+                            <!-- 기존 등록된 폐기 증빙 이미지 -->
+                            <div class="col-12">
+
+                                <div class="small text-secondary mb-2">
+                                    폐기 증빙 이미지
+                                </div>
+
+                                <!-- 이미지 미등록 안내 -->
+                                <p class="small text-secondary mb-0"
+                                   id="detailDisposalImageMessage">
+
+                                    등록된 폐기 이미지가 없습니다.
+
+                                </p>
+
+                                <!-- 서버에서 전달받은 폐기 이미지 -->
+                                <div class="text-center">
+
+                                    <img class="img-fluid rounded border disposal-evidence-image"
+                                         id="detailDisposalImage"
+                                         alt="폐기 처리 증빙 이미지"
+                                         hidden>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </details>
+
+                    <!-- ==================== 폐기 확인 정보 입력 ==================== -->
+                    <!-- 승인 상태의 STORE만 활성화 가능 -->
+                    <section id="disposalConfirmationInputArea"
+                             class="border rounded-3 p-3 mt-3"
+                             hidden>
+
+                        <h6 class="fw-bold mb-3">
+                            폐기 확인 정보 입력
+                        </h6>
+
+                        <!-- 폐기 증빙 이미지 첨부 -->
+                        <label for="disposalImageFile"
+                               class="form-label small fw-semibold">
+
+                            폐기 증빙 이미지
+
+                            <span class="text-danger">*</span>
+
+                        </label>
+
+                        <input type="file"
+                               class="form-control form-control-sm"
+                               id="disposalImageFile"
+                               name="disposalImg"
+                               accept="image/jpeg,image/png"
+                               disabled>
+
+                        <div class="form-text">
+
+                            폐기 처리 후 증빙 이미지를 등록해주세요.
+                            (JPG, PNG)
+
+                        </div>
+
+                        <!-- 이미지 선택 오류 메시지 -->
+                        <div id="disposalImageError"
+                             class="small text-danger mt-2"
+                             role="alert"
+                             hidden>
+                        </div>
+
+                        <!-- ==================== 이미지 미리보기 ==================== -->
+                        <div id="disposalImagePreviewArea"
+                             class="border rounded bg-body-tertiary p-3 mt-3"
+                             hidden>
+
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+
+                                <span class="small fw-semibold">
+                                    첨부 이미지 미리보기
+                                </span>
+
+                                <!-- 선택한 이미지 제거 -->
+                                <button type="button"
+                                        id="detailRemoveImageBtn"
+                                        class="btn btn-outline-danger btn-sm"
+                                        disabled>
+
+                                    이미지 제거
+
+                                </button>
+
+                            </div>
+
+                            <!-- 파일 이름 -->
+                            <div id="disposalImageFileName"
+                                 class="small text-secondary text-break mb-2">
+                            </div>
+
+                            <!-- 선택한 이미지 미리보기 -->
+                            <div class="text-center">
+
+                                <img id="disposalImagePreview"
+                                     class="img-fluid rounded border disposal-evidence-image"
+                                     alt="첨부한 폐기 증빙 이미지 미리보기">
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                </form>
+
+            </div>
+
+            <!-- ==================== 모달 하단 버튼 ==================== -->
+            <!-- 상태 및 권한에 따라 필요한 버튼만 표시 -->
+            <div class="modal-footer justify-content-center"
+                 id="disposalModalFooter"
+                 hidden>
+
+                <!-- 요청 상태 : STORE -->
+                <button type="button"
+                        class="btn btn-outline-danger btn-sm px-4"
+                        id="detailDeleteBtn"
+                        hidden
+                        disabled>
+
+                    삭제
+
+                </button>
+
+                <!-- 요청 상태 : HQ, HQ_ADMIN -->
+                <button type="button"
+                        class="btn btn-primary btn-sm px-4"
+                        id="detailApproveBtn"
+                        hidden
+                        disabled>
+
+                    승인
+
+                </button>
+
+                <!-- 요청 상태 : HQ, HQ_ADMIN -->
+                <button type="button"
+                        class="btn btn-outline-danger btn-sm px-4"
+                        id="detailRejectBtn"
+                        hidden
+                        disabled>
+
+                    거절
+
+                </button>
+
+                <!-- 승인 상태 : STORE -->
+                <button type="button"
+                        class="btn btn-primary btn-sm px-4"
+                        id="detailConfirmationBtn"
+                        hidden
+                        disabled>
+
+                    폐기 확인 정보 입력
+
+                </button>
+
+                <!-- 폐기 증빙 이미지 등록 -->
+                <button type="button"
+                        class="btn btn-primary btn-sm px-4"
+                        id="detailConfirmationRegisterBtn"
+                        hidden
+                        disabled>
+
+                    폐기 확인 등록
+
+                </button>
+
+                <!-- 폐기 확인 정보 입력 취소 -->
+                <button type="button"
+                        class="btn btn-outline-secondary btn-sm px-4"
+                        id="detailConfirmationCancelBtn"
+                        hidden
+                        disabled>
+
+                    입력 취소
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>

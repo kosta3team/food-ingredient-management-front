@@ -1,0 +1,155 @@
+<aside class="hq-sidebar p-3 d-flex flex-column justify-content-between">
+
+    <div>
+        <!-- 로고 -->
+        <a href="/"
+           class="hq-brand d-flex align-items-center gap-2 mb-4 text-decoration-none">
+            <span class="brand-text fw-bold fs-5 text-white">
+                프랜차이즈 재고 관리
+            </span>
+        </a>
+
+        <nav class="nav flex-column gap-1" aria-label="업무 메뉴">
+
+            <!-- ================================= -->
+            <!-- 본사 전용 메뉴 : HQ / HQ_ADMIN -->
+            <!-- ================================= -->
+            <div id="hqMenu" style="display: none;">
+
+                <!-- 폐기관리 -->
+                <div class="nav-group">
+                    <a href="#" class="nav-link nav-parent">
+                        <span aria-hidden="true">♻</span>
+                        <span class="ms-2">폐기관리</span>
+                        <span class="ms-auto" aria-hidden="true">⌄</span>
+                    </a>
+
+                    <div class="nav-submenu">
+                        <a href="/hq/disposalList">본사 폐기 목록 조회</a>
+                    </div>
+                </div>
+
+                <!-- 재고관리 -->
+                <div class="nav-group">
+                    <a href="#" class="nav-link nav-parent">
+                        <span aria-hidden="true">▣</span>
+                        <span class="ms-2">재고관리</span>
+                        <span class="ms-auto" aria-hidden="true">⌄</span>
+                    </a>
+
+                    <div class="nav-submenu">
+                        <a href="/hq/inventory">본사 재고 목록 조회</a>
+                    </div>
+                </div>
+
+                <!-- 식재료 관리 -->
+                <div class="nav-group">
+                    <a href="#" class="nav-link nav-parent">
+                        <span aria-hidden="true">🥬</span>
+                        <span class="ms-2">식재료 관리</span>
+                        <span class="ms-auto" aria-hidden="true">⌄</span>
+                    </a>
+
+                    <div class="nav-submenu">
+                        <a href="/hq/ingredients">식재료 목록 조회</a>
+                    </div>
+                </div>
+
+                <!-- 본사 발주관리 -->
+                <div class="nav-group">
+                    <a href="#" class="nav-link nav-parent">
+                        <span aria-hidden="true">🛒</span>
+                        <span class="ms-2">발주관리</span>
+                        <span class="ms-auto" aria-hidden="true">⌄</span>
+                    </a>
+
+                    <div class="nav-submenu">
+                        <a href="/hq/orders">본사 발주 목록 조회</a>
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- ================================= -->
+            <!-- 직영점 전용 메뉴 : STORE -->
+            <!-- ================================= -->
+            <div id="storeMenu" style="display: none;">
+
+                <!-- 폐기관리 -->
+                <div class="nav-group">
+                    <a href="#" class="nav-link nav-parent">
+                        <span aria-hidden="true">♻</span>
+                        <span class="ms-2">폐기관리</span>
+                        <span class="ms-auto" aria-hidden="true">⌄</span>
+                    </a>
+
+                    <div class="nav-submenu">
+                        <a href="/store/disposalList">직영점 폐기 목록 조회</a>
+                    </div>
+                </div>
+
+                <!-- 재고관리 -->
+                <div class="nav-group">
+                    <a href="#" class="nav-link nav-parent">
+                        <span aria-hidden="true">▣</span>
+                        <span class="ms-2">재고관리</span>
+                        <span class="ms-auto" aria-hidden="true">⌄</span>
+                    </a>
+
+                    <div class="nav-submenu">
+                        <a href="/store/inventory">직영점 재고 목록 조회</a>
+                    </div>
+                </div>
+
+                <!-- 발주관리 -->
+                <div class="nav-group">
+                    <a href="#" class="nav-link nav-parent">
+                        <span aria-hidden="true">🛒</span>
+                        <span class="ms-2">발주관리</span>
+                        <span class="ms-auto" aria-hidden="true">⌄</span>
+                    </a>
+
+                    <div class="nav-submenu">
+                        <a href="/store/orders">직영점 발주 목록 조회</a>
+                    </div>
+                </div>
+
+            </div>
+
+        </nav>
+    </div>
+
+
+    <!-- ================================= -->
+    <!-- 하단 사용자 정보 -->
+    <!-- ================================= -->
+    <div class="sidebar-footer pt-3 border-top border-secondary">
+
+        <div class="small mb-2 d-flex align-items-center justify-content-between text-light">
+
+            <!-- 이름 + 직급 -->
+            <div class="d-flex flex-column">
+                <span id="sidebarUserName"></span>
+                <span id="sidebarRole"></span>
+            </div>
+
+            <!-- 날짜 -->
+            <span id="sidebarToday"></span>
+        </div>
+        <!-- 회원가입 : 본사 관리자 전용 -->
+        <a href="/join" id="joinLink" style="display: none;"
+           class="btn btn-outline-info btn-sm w-100 align-items-center justify-content-center gap-1 mb-2">
+            <span aria-hidden="true">👤</span>
+            <span>계정 생성</span>
+        </a>
+        <!-- 로그아웃 -->
+        <button type="button" id="logout"
+                class="btn btn-outline-light btn-sm w-100 d-flex align-items-center justify-content-center gap-1">
+            <span aria-hidden="true">🚪</span>
+            <span>로그아웃</span>
+        </button>
+
+    </div>
+
+</aside>

@@ -1,0 +1,515 @@
+/* ==================== 전체 레이아웃 ==================== */
+
+html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+
+.hq-layout {
+    height: 100dvh;
+    min-height: 0 !important;
+    overflow: hidden;
+}
+
+.hq-layout > .hq-main {
+    flex: 1 1 0%;
+    min-width: 0;
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden !important;
+}
+
+.hq-main > .hq-content {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-rows:
+        auto
+        minmax(0, 1.15fr)
+        minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px !important;
+    overflow: hidden;
+}
+
+.hq-content > section {
+    margin: 0;
+    min-height: 0;
+    min-width: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.kpi-section {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.chart-section {
+    grid-template-columns:
+        minmax(0, 1.8fr)
+        minmax(0, 1fr)
+        minmax(0, 1.8fr);
+}
+
+.statistics-section {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.hq-content .hq-card {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    padding: 12px !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+
+/* ==================== 상단 KPI ==================== */
+
+.hq-kpi-number {
+    font-size: clamp(15px, 1.6vw, 26px);
+    font-weight: 700;
+    margin: 5px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+
+/* ==================== 공통 ==================== */
+
+.dashboard-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+    flex: none;
+}
+
+.dashboard-head h6 {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+
+.controls select {
+    width: auto;
+    max-width: 100%;
+    font-size: 12px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+}
+
+.note {
+    font-size: 11px;
+    color: #6c757d;
+    margin: 0 0 6px;
+    flex: none;
+}
+
+.empty {
+    text-align: center;
+    color: #6c757d;
+}
+
+
+/* ==================== 테이블 ==================== */
+
+.table-scroll {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+}
+
+.table-scroll table {
+    width: 100%;
+    font-size: 12px;
+    margin: 0;
+}
+
+.table-scroll th,
+.table-scroll td {
+    white-space: nowrap;
+    padding: 5px 7px;
+}
+
+.table-scroll thead {
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 1;
+}
+
+.statistics-section .table-scroll table {
+    font-size: 14px;
+}
+
+.statistics-section .table-scroll td,
+.statistics-section .table-scroll th {
+    padding: 9px 12px;
+}
+
+
+/* ==================== 공통 탭 ==================== */
+
+.tab-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.tab-labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+    flex: none;
+}
+
+.tab-labels label {
+    cursor: pointer;
+    border: 1px solid #dce2ea;
+    border-radius: 5px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: #495057;
+    transition: background-color .15s;
+}
+
+.tab-labels label:hover {
+    background-color: #f1f5f9;
+}
+
+.tab-panel {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    flex-direction: column;
+}
+
+.tab-panel > .table-scroll {
+    flex: 1;
+    min-height: 0;
+}
+
+.tab-panel h6 {
+    font-size: 13px;
+    margin: 4px 0 8px;
+}
+
+
+/* ==================== 상세 통계 탭 전환 ==================== */
+
+#stats-0:checked ~ #stats-panel-0,
+#stats-1:checked ~ #stats-panel-1,
+#stats-2:checked ~ #stats-panel-2,
+#stats-3:checked ~ #stats-panel-3,
+#stats-4:checked ~ #stats-panel-4,
+#stats-5:checked ~ #stats-panel-5,
+#stats-6:checked ~ #stats-panel-6,
+#stats-7:checked ~ #stats-panel-7,
+#stats-8:checked ~ #stats-panel-8,
+#stats-9:checked ~ #stats-panel-9 {
+    display: flex;
+}
+
+#stats-0:checked ~ .tab-labels label[for="stats-0"],
+#stats-1:checked ~ .tab-labels label[for="stats-1"],
+#stats-2:checked ~ .tab-labels label[for="stats-2"],
+#stats-3:checked ~ .tab-labels label[for="stats-3"],
+#stats-4:checked ~ .tab-labels label[for="stats-4"],
+#stats-5:checked ~ .tab-labels label[for="stats-5"],
+#stats-6:checked ~ .tab-labels label[for="stats-6"],
+#stats-7:checked ~ .tab-labels label[for="stats-7"],
+#stats-8:checked ~ .tab-labels label[for="stats-8"],
+#stats-9:checked ~ .tab-labels label[for="stats-9"] {
+    background: #3478df;
+    color: white;
+    border-color: #3478df;
+}
+
+#stats-0:focus-visible ~ .tab-labels label[for="stats-0"],
+#stats-1:focus-visible ~ .tab-labels label[for="stats-1"],
+#stats-2:focus-visible ~ .tab-labels label[for="stats-2"],
+#stats-3:focus-visible ~ .tab-labels label[for="stats-3"],
+#stats-4:focus-visible ~ .tab-labels label[for="stats-4"],
+#stats-5:focus-visible ~ .tab-labels label[for="stats-5"],
+#stats-6:focus-visible ~ .tab-labels label[for="stats-6"],
+#stats-7:focus-visible ~ .tab-labels label[for="stats-7"],
+#stats-8:focus-visible ~ .tab-labels label[for="stats-8"],
+#stats-9:focus-visible ~ .tab-labels label[for="stats-9"] {
+    outline: 2px solid #222;
+}
+
+
+/* ==================== 꺾은선 그래프 전환 ==================== */
+
+.trend-switch {
+    display: flex;
+    gap: 4px;
+}
+
+.trend-switch label {
+    cursor: pointer;
+    border: 1px solid #dce2ea;
+    border-radius: 5px;
+    padding: 5px 9px;
+    font-size: 12px;
+    color: #495057;
+}
+
+#trend-price:checked ~ .dashboard-head label[for="trend-price"] {
+    background: #3478df;
+    border-color: #3478df;
+    color: white;
+}
+
+#trend-quantity:checked ~ .dashboard-head label[for="trend-quantity"] {
+    background: #16a085;
+    border-color: #16a085;
+    color: white;
+}
+
+#trend-price:focus-visible ~ .dashboard-head label[for="trend-price"],
+#trend-quantity:focus-visible ~ .dashboard-head label[for="trend-quantity"] {
+    outline: 2px solid #222;
+}
+
+
+/* ==================== 꺾은선 그래프 ==================== */
+
+.chart-wrap {
+    position: relative;
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.chart-wrap svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.axis-text {
+    fill: #6c757d;
+    font-size: 11px;
+}
+
+.point-text {
+    font-size: 11px;
+    font-weight: 600;
+}
+
+
+/* ==================== 공통 도넛 그래프 ==================== */
+
+.donut-container {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    container-type: size;
+}
+
+.donut-chart {
+    position: relative;
+    width: min(200px, 94cqw, 94cqh);
+    aspect-ratio: 1;
+    flex: none;
+    border-radius: 50%;
+    background-color: #e5e9ef;
+}
+
+.donut-chart > svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.donut-center {
+    position: absolute;
+    inset: 19%;
+    z-index: 1;
+    border-radius: 50%;
+    background-color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.donut-number {
+    font-size: clamp(16px, 2vw, 25px);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.donut-center small {
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.rate-summary {
+    font-size: 12px;
+    text-align: center;
+    margin-top: 8px;
+}
+
+.legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 4px;
+    flex: none;
+}
+
+.legend-blue {
+    background-color: #3478df;
+}
+
+.legend-gray {
+    background-color: #e5e9ef;
+}
+
+
+/* ==================== 식재료별 폐기 비용 ==================== */
+
+.ingredient-chart-layout {
+    display: grid;
+    grid-template-columns:
+        minmax(0, 1fr)
+        minmax(0, 1fr);
+    align-items: stretch;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+.ingredient-chart-layout .donut-container {
+    width: 100%;
+    height: 100%;
+}
+
+.ingredient-total {
+    font-size: clamp(10px, 1.1vw, 19px);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.ingredient-legend {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 0;
+    font-size: 12px;
+}
+
+.ingredient-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.ingredient-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ingredient-price {
+    margin-left: auto;
+    white-space: nowrap;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* ==================== 폐기율 막대 ==================== */
+
+.rate-bar {
+    height: 7px;
+    border-radius: 4px;
+    background: #e5e9ef;
+    overflow: hidden;
+    margin-top: 4px;
+}
+
+.rate-bar-fill {
+    height: 100%;
+    background: #3478df;
+    border-radius: 4px;
+}
+
+
+/* ==================== 반응형 ==================== */
+
+@media (max-width: 1200px) {
+
+    .chart-section {
+        grid-template-columns:
+            minmax(0, 1.5fr)
+            minmax(0, 1fr)
+            minmax(0, 1.7fr);
+    }
+
+    .dashboard-head h6 {
+        font-size: 12px;
+    }
+
+    .ingredient-chart-layout {
+        gap: 6px;
+    }
+
+    .ingredient-legend {
+        font-size: 10px;
+        gap: 7px;
+    }
+
+    .trend-switch label {
+        font-size: 11px;
+        padding: 4px 6px;
+    }
+}
