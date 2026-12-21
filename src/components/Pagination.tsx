@@ -1,6 +1,6 @@
 // 목록 하단: 조회 범위 + 페이지 버튼 (기존 pagination.js를 옮김)
-import type { PageResult } from "../util/types";
-import { formatNumber } from "../util/format";
+import type { PageResult } from "../utils/types";
+import { formatNumber } from "../utils/format";
 import "./Pagination.css";
 
 const BLOCK_SIZE = 5; // 한 번에 보여줄 페이지 버튼 수

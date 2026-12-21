@@ -1,20 +1,19 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import axios from "axios";
 import "./Login.css";
+import { useHome } from "../../hooks/useHome";
 
 export default function Login() {
-    const navigate = useNavigate();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState(false);
-
+    const goHome = useHome();
     const login = () => {
         axios.post("http://localhost:8881/login",
             { username: email, password: password }, { withCredentials: true })
             .then(response => {
                 sessionStorage.setItem("__au__", response.headers.authorization);
-                navigate("/", { replace: true }); // 페이지 이동 함수 (라우터 라이브러리 제공)
+                goHome();
             }).catch(error => {
                 setError(true);
                 console.log(error);

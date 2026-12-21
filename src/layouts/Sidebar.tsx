@@ -1,23 +1,30 @@
 import { Link, useNavigate } from "react-router";
 import axios from "axios";
-import { getClaims } from "../util/auth";
+import { getClaims } from "../utils/auth";
+import { useHome } from "../hooks/useHome";
 
 // 본사 전용 메뉴 : HQ / HQ_ADMIN
 const HQ_MENU = [
     { icon: "♻", title: "폐기관리", links: [
-        { to: "/hq/disposalList", label: "본사 폐기 목록 조회" },
-        { to: "/hq/disposalStatistics", label: "본사 폐기 통계" },
+        { to: "/hq/disposalList", label: "폐기 목록 조회" },
+        { to: "/hq/disposalStatistics", label: "폐기 통계" },
     ]},
-    { icon: "▣", title: "재고관리", links: [{ to: "/hq/inventory", label: "본사 재고 목록 조회" }] },
+    { icon: "▣", title: "재고관리", links: [{ to: "/hq/inventory", label: "재고 목록 조회" }] },
     { icon: "🥬", title: "식재료 관리", links: [{ to: "/hq/ingredients", label: "식재료 목록 조회" }] },
-    { icon: "🛒", title: "발주관리", links: [{ to: "/hq/orders", label: "본사 발주 목록 조회" }] },
+    { icon: "📊", title: "판매관리", links: [{ to: "/hq/sales", label: "판매 목록 조회" }] },
+    { icon: "🛒", title: "발주관리", links: [
+        { to: "/hq/orders", label: "발주 목록 조회" },
+        { to: "/hq/proposals", label: "발주 제안 조회" }] },
 ];
 
 // 직영점 전용 메뉴 : STORE
 const STORE_MENU = [
-    { icon: "♻", title: "폐기관리", links: [{ to: "/store/disposalList", label: "직영점 폐기 목록 조회" }] },
-    { icon: "▣", title: "재고관리", links: [{ to: "/store/inventory", label: "직영점 재고 목록 조회" }] },
-    { icon: "🛒", title: "발주관리", links: [{ to: "/store/orders", label: "직영점 발주 목록 조회" }] },
+    { icon: "♻", title: "폐기관리", links: [{ to: "/store/disposalList", label: "폐기 목록 조회" }] },
+    { icon: "▣", title: "재고관리", links: [{ to: "/store/inventory", label: "재고 목록 조회" }] },
+    { icon: "📊", title: "판매관리", links: [{ to: "/store/sales", label: "판매 목록 조회" }] },
+    { icon: "🛒", title: "발주관리", links: [
+        { to: "/store/orders", label: "발주 목록 조회" },
+        { to: "/store/proposals", label: "발주 제안 조회" }] },
 ];
 
 const ROLE_LABEL = {
@@ -28,8 +35,9 @@ const ROLE_LABEL = {
 
 export default function Sidebar() {
     const navigate = useNavigate();
+    const goHome = useHome();
     const claims = getClaims();
-
+    
     if (!claims) {
         return null; // 로그인 검사는 MainLayout에서 한다
     }
@@ -61,9 +69,15 @@ export default function Sidebar() {
 
             <div>
                 {/* 로고 */}
-                <Link to="/" className="hq-brand d-flex align-items-center gap-2 mb-4 text-decoration-none">
-                    <span className="brand-text fw-bold fs-5 text-white">프랜차이즈 재고 관리</span>
-                </Link>
+                <button
+                    type="button"
+                    onClick={goHome}
+                    className="hq-brand d-flex align-items-center gap-2 mb-4 text-decoration-none border-0 bg-transparent p-0"
+                >
+                    <span className="brand-text fw-bold fs-5 text-white">
+                        프랜차이즈 재고 관리
+                    </span>
+                </button>
 
                 <nav className="nav flex-column gap-1" aria-label="업무 메뉴">
                     {menu.map(group => (

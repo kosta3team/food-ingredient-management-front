@@ -1,12 +1,9 @@
 import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-// import './index.css'
-// import App from './App.tsx'
-import ProjectMainApp from './ProjectMainApp.tsx'
+import { createRoot } from 'react-dom/client' 
+import FoodIngredientApp from './FoodIngredientApp.tsx'
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    {/* <App /> */}
-    <ProjectMainApp />
+  <StrictMode> 
+    <FoodIngredientApp />
   </StrictMode>,
 )

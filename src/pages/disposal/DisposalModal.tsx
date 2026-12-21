@@ -7,9 +7,9 @@
 //   승인 + 직영점, 확인 전    : 폐기 확인 정보(증빙 이미지) 등록
 //   그 외                     : 조회만
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type ReactNode } from "react";
-import api from "../util/api";
-import { formatDateTime, formatNumber, statusClass } from "../util/format";
-import type { DisposalDetail } from "../util/types";
+import api from "../../utils/api";
+import { formatDateTime, formatNumber, statusClass } from "../../utils/format";
+import type { DisposalDetail } from "../../utils/types";
 import "./DisposalModal.css";
 
 interface Props {
