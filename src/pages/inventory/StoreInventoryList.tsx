@@ -5,6 +5,7 @@ import { formatNumber } from "../../utils/format";
 import type { PageResult } from "../../utils/types";
 import Pagination from "../../components/Pagination";
 import type { StoreInventory } from "./inventoryTypes";
+import InventoryDetailModal from "./InventoryDetailModal";
 import "../disposal/Disposal.css"; // 목록 화면 공통 모양을 임시로 빌려 씀
 
 // 검색 조건 기본값 (name 속성과 서버 파라미터 이름이 같다)
@@ -18,6 +19,7 @@ export default function StoreInventoryList() {
     const [filter, setFilter] = useState(INITIAL_FILTER);
     const [result, setResult] = useState<PageResult<StoreInventory> | null>(null);
     const [error, setError] = useState(false);
+    const [detailId, setDetailId] = useState<number | null>(null); // 상세 모달로 보고 있는 식재료
 
     // 목록 조회
     const search = (page: number, searchFilter = filter) => {
@@ -99,7 +101,7 @@ export default function StoreInventoryList() {
                                     <td>{item.storageType}</td>
                                     <td>{formatNumber(item.currentQuantity)} {item.orderUnit}</td>
                                     <td>{item.userName ?? "-"}</td>
-                                    <td><button>상세 보기</button></td>
+                                    <td><button onClick={() => setDetailId(item.ingredientId)}>상세 보기</button></td>
                                     <td><button>폐기 요청</button></td>
                                 </tr>
                             ))}
@@ -109,6 +111,7 @@ export default function StoreInventoryList() {
 
                 <Pagination result={result} onChange={page => search(page)} />
             </section>
+            {detailId && <InventoryDetailModal ingredientId={detailId} onClose={() => setDetailId(null)} />}
         </div>
     );
 }
