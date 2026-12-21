@@ -8,6 +8,7 @@ import HqOrderProposalPage from "./pages/order/HqOrderProposalPage";
 import StoreOrderProposalPage from "./pages/order/StoreOrderProposalPage";
 import HqOrderList from "./pages/order/HqOrderList";
 import StoreOrderList from "./pages/order/StoreOrderList";
+import StoreInventoryList from "./pages/inventory/StoreInventoryList";
 
 export default function FoodingredientApp() {
     return (
@@ -31,6 +32,7 @@ export default function FoodingredientApp() {
                     {/* 직영점 폐기 관리 */}
                     <Route path="/store/disposalList" element={<StoreDisposal />} />
                     {/* 직영점 재고 관리 */}
+                    <Route path="/store/inventorys" element={<StoreInventoryList />} />
                     {/* 직영점 판매 관리 */}
 
                     {/* 직영점 발주 관리 */}
