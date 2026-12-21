@@ -6,6 +6,7 @@ import type { PageResult } from "../../utils/types";
 import Pagination from "../../components/Pagination";
 import type { HqInventory } from "./inventoryTypes";
 import HqInventoryDetailModal from "./HqInventoryDetailModal";
+import InventoryDisposalModal from "./InventoryDisposalModal";
 import "../disposal/Disposal.css"; // 목록 화면 공통 모양을 임시로 빌려 씀
 
 // 검색 조건 기본값
@@ -41,6 +42,7 @@ export default function HqInventoryList() {
     const [result, setResult] = useState<PageResult<HqInventory> | null>(null);
     const [error, setError] = useState(false);
     const [detailTarget, setDetailTarget] = useState<HqInventory | null>(null); // 상세 모달로 보고 있는 재고
+    const [disposalTarget, setDisposalTarget] = useState<HqInventory | null>(null); // 폐기 등록 모달로 보고 있는 재고
 
     // 목록 조회
     const search = (page: number, searchFilter = filter) => {
@@ -155,7 +157,7 @@ export default function HqInventoryList() {
                                     <td>{formatDateTime(item.consumptionAt)}</td>
                                     <td>{item.userName ?? "-"}</td>
                                     <td><button onClick={() => setDetailTarget(item)}>상세 보기</button></td>
-                                    <td><button>폐기 등록</button></td>
+                                    <td><button onClick={() => setDisposalTarget(item)}>폐기 등록</button></td>
                                 </tr>
                             ))}
                         </tbody>
@@ -165,12 +167,26 @@ export default function HqInventoryList() {
                 <Pagination result={result} onChange={page => search(page)} />
             </section>
 
-            {detailTarget && (
+                {detailTarget && (
                 <HqInventoryDetailModal
                     storeId={detailTarget.storeId}
                     ingredientId={detailTarget.ingredientId}
                     orderDetailId={detailTarget.orderDetailId}
                     onClose={() => setDetailTarget(null)}
+                />
+            )}
+
+
+            {disposalTarget && (
+                <InventoryDisposalModal
+                    mode="hq"
+                    storeId={disposalTarget.storeId}
+                    ingredientId={disposalTarget.ingredientId}
+                    ingredientName={disposalTarget.ingredientName}
+                    onClose={changed => {
+                        setDisposalTarget(null);
+                        if (changed) search(1);
+                    }}
                 />
             )}
         </div>
