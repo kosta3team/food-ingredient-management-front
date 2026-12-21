@@ -18,6 +18,7 @@ export default function IngredientList() {
     const [filter, setFilter] = useState(INITIAL_FILTER);
     const [result, setResult] = useState<PageResult<Ingredient> | null>(null);
     const [error, setError] = useState(false);
+    const [selected, setSelected] = useState<number[]>([]); // 체크한 식재료
 
     // 목록 조회
     const search = (page: number, searchFilter = filter) => {
@@ -25,6 +26,7 @@ export default function IngredientList() {
             .then(response => {
                 setResult(response.data);
                 setError(false);
+                                setSelected([]);
             })
             .catch(() => setError(true));
     };
@@ -43,6 +45,31 @@ export default function IngredientList() {
     const message = error ? "식재료 목록을 불러오지 못했습니다."
         : result && list.length === 0 ? "조회된 식재료가 없습니다."
         : null;
+    
+        // 체크 / 전체 체크
+    const toggle = (id: number) => {
+        setSelected(selected.includes(id) ? selected.filter(item => item !== id) : [...selected, id]);
+    };
+
+    const toggleAll = (checked: boolean) => {
+        setSelected(checked ? list.map(item => item.ingredientId) : []);
+    };
+
+    // 선택항목 삭제
+    const deleteSelected = () => {
+        if (selected.length === 0) {
+            alert("삭제할 식재료를 선택해주세요.");
+            return;
+        }
+        if (!confirm(`선택한 ${selected.length}개 식재료를 삭제하시겠습니까?`)) return;
+
+        api.delete("/api/ingredient", { data: { ingredientIds: selected } })
+            .then(response => {
+                alert(`${response.data}개 식재료가 삭제되었습니다.`);
+                search(1);
+            })
+            .catch(() => alert("식재료 삭제에 실패했습니다."));
+    };
 
     return (
         <div className="disposal-page">
@@ -75,6 +102,11 @@ export default function IngredientList() {
                     <table>
                         <thead>
                             <tr>
+                                <th>
+                                <input type="checkbox" aria-label="현재 목록 전체 선택"
+                                       checked={list.length > 0 && selected.length === list.length}
+                                       onChange={e => toggleAll(e.target.checked)} />
+                                </th>
                                 <th>분류</th>
                                 <th>보관유형</th>
                                 <th>식재료명</th>
@@ -86,11 +118,16 @@ export default function IngredientList() {
 
                         <tbody>
                             {message && (
-                                <tr className="message"><td colSpan={6}>{message}</td></tr>
+                                <tr className="message"><td colSpan={7}>{message}</td></tr>
                             )}
 
                             {!error && list.map(item => (
                                 <tr key={item.ingredientId}>
+                                    <td>
+                                        <input type="checkbox" aria-label="선택"
+                                               checked={selected.includes(item.ingredientId)}
+                                               onChange={() => toggle(item.ingredientId)} />
+                                    </td>
                                     <td>{item.subCategoryName}</td>
                                     <td>{item.storageType}</td>
                                     <td>{item.ingredientName}</td>
@@ -104,6 +141,9 @@ export default function IngredientList() {
                 </div>
 
                 <Pagination result={result} onChange={page => search(page)} />
+                     <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
+                    <button onClick={deleteSelected}>선택항목 삭제</button>
+                </div>
             </section>
         </div>
     );
