@@ -57,3 +57,16 @@ export interface StoreInventoryDetail {
     userName: string | null;
     usageList: StoreInventoryUsage[];
 }
+
+
+// 폐기용 입고 건 (서버 InventoryBatchResponseDTO)
+export interface InventoryBatch {
+    orderDetailId: number;
+    manufactureAt: string | null;   // 제조일자
+    expirationDate: string | null;  // 유통기한
+    storeAt: string | null;         // 입고일시
+    consumptionAt: string | null;   // 소비기한
+    orderQuantity: number;
+    currentQuantity: number;        // 남은 수량
+    orderUnit: string;
+}

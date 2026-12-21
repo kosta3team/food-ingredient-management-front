@@ -139,3 +139,59 @@
     padding: 20px;
     color: #6c757d;
 }
+
+
+/* ===== 폐기 요청 모달 ===== */
+
+/* 본문과 하단 버튼이 form 안에 있어도 본문만 스크롤되게 */
+.inventory-modal form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.inventory-modal select,
+.inventory-modal input[type="text"],
+.inventory-modal textarea {
+    padding: 6px 8px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    font: inherit;
+    color: #212529;
+}
+
+.inventory-modal input[readonly] {
+    background: #f8f9fa;
+}
+
+.inventory-modal section > select {
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+.inventory-modal .form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.inventory-modal .form-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: #6c757d;
+}
+
+.inventory-modal .form-grid .full {
+    grid-column: 1 / -1;
+}
+
+.inventory-modal footer button + button {
+    margin-left: 8px;
+}
+
+.inventory-modal footer .primary {
+    border-color: #0d6efd;
+    background: #0d6efd;
+    color: #fff;
+}
