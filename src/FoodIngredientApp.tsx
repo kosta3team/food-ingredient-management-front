@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router";
 import Login from "./pages/user/Login";
-import MainLayout from "./layout/MainLayout";
+import MainLayout from "./layouts/MainLayout";
 import HqDisposal from "./pages/disposal/HqDisposal";
 import StoreDisposal from "./pages/disposal/StoreDisposal";
 import HqDisposalStatistics from "./pages/disposal/HqDisposalStatistics";
@@ -8,16 +8,19 @@ import HqOrderProposalPage from "./pages/order/HqOrderProposalPage";
 import StoreOrderProposalPage from "./pages/order/StoreOrderProposalPage";
 import HqOrderList from "./pages/order/HqOrderList";
 import StoreOrderList from "./pages/order/StoreOrderList";
+import GuestOnly from "./layouts/GuestOnly";
 
 export default function FoodingredientApp() {
     return (
         <BrowserRouter>
             <Routes>
-                <Route path="/login" element={<Login />} />
-
+                <Route element={<GuestOnly />}>
+                    <Route path="/" element={<Login />}></Route>
+                    <Route path="/login" element={<Login />}></Route>
+                </Route>
                 <Route element={<MainLayout />}>
                     {/* 본사 폐기 관리 */}
-                    <Route path="/hq/disposalList" element={<HqDisposal />} />
+                    <Route path="/hq/disposals" element={<HqDisposal />} />
                     <Route path="/hq/disposalstatistics" element={<HqDisposalStatistics />} />
                     
                     {/* 본사 재고 관리 */}
@@ -29,7 +32,7 @@ export default function FoodingredientApp() {
                     <Route path="/hq/proposals" element={<HqOrderProposalPage />} />
 
                     {/* 직영점 폐기 관리 */}
-                    <Route path="/store/disposalList" element={<StoreDisposal />} />
+                    <Route path="/store/disposals" element={<StoreDisposal />} />
                     {/* 직영점 재고 관리 */}
                     {/* 직영점 판매 관리 */}
 
