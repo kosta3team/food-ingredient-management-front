@@ -140,3 +140,29 @@
     background: #0d6efd;
     color: #fff;
 }
+
+/* 식재료 목록 아래 버튼 (선택항목 삭제, 식재료 등록): 검색 영역 버튼과 같은 모양 */
+.list-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.list-actions button {
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid #6c757d;
+    border-radius: 6px;
+    background: #fff;
+    color: #6c757d;
+    font-size: .875rem;
+    white-space: nowrap;
+}
+
+.list-actions .primary {
+    padding: 0 22px;
+    border-color: #0d6efd;
+    background: #0d6efd;
+    color: #fff;
+}

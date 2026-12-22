@@ -11,6 +11,7 @@ import type { Ingredient, IngredientDetail } from "./ingredientTypes";
 import IngredientDetailModal from "./IngredientDetailModal";
 import IngredientFormModal from "./IngredientFormModal";
 import "../disposal/Disposal.css"; // 목록 화면 공통 모양을 임시로 빌려 씀
+import "./ingredient.css";
 
 // 검색 조건 기본값 (name 속성과 서버 파라미터 이름이 같다)
 const INITIAL_FILTER = {
@@ -142,9 +143,9 @@ export default function IngredientList() {
                 </div>
 
                 <Pagination result={result} onChange={page => search(page)} />
-                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
+                <div className="list-actions">
                     <button onClick={deleteSelected}>선택항목 삭제</button>
-                    <button onClick={() => setForm({ ingredient: null })}>식재료 등록</button>
+                    <button className="primary" onClick={() => setForm({ ingredient: null })}>식재료 등록</button>
                 </div>
             </section>
 
