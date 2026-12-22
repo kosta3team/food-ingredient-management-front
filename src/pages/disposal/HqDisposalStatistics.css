@@ -1,0 +1,400 @@
+/* 본사 폐기 통계 (기존 index.css)
+   다른 화면에 영향이 없도록 모두 .statistics-page 안으로 한정했다.
+   CSS 라디오 탭(:checked)은 React state + .active 클래스로 바꿨다. */
+
+/* ==================== 전체 레이아웃 ==================== */
+
+.statistics-page {
+    height: 100vh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+    overflow: hidden;
+}
+
+.statistics-page > section {
+    margin: 0;
+    min-height: 0;
+    min-width: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.statistics-page .kpi-section {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.statistics-page .chart-section {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1.8fr);
+}
+
+.statistics-page .statistics-section {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.statistics-page .hq-card {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* ==================== 상단 KPI ==================== */
+
+.statistics-page .hq-kpi-number {
+    font-size: clamp(15px, 1.6vw, 26px);
+    font-weight: 700;
+    margin: 5px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ==================== 공통 ==================== */
+
+.statistics-page .dashboard-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+    flex: none;
+}
+
+.statistics-page .dashboard-head h6 {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.statistics-page .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+
+.statistics-page .controls select {
+    width: auto;
+    max-width: 100%;
+    font-size: 12px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+}
+
+.statistics-page .note {
+    font-size: 11px;
+    color: #6c757d;
+    margin: 0 0 6px;
+    flex: none;
+}
+
+.statistics-page .empty {
+    text-align: center;
+    color: #6c757d;
+}
+
+/* ==================== 테이블 ==================== */
+
+.statistics-page .table-scroll {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+}
+
+.statistics-page .table-scroll table {
+    width: 100%;
+    font-size: 14px;
+    margin: 0;
+}
+
+.statistics-page .table-scroll th,
+.statistics-page .table-scroll td {
+    white-space: nowrap;
+    padding: 9px 12px;
+}
+
+.statistics-page .table-scroll thead {
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 1;
+}
+
+/* ==================== 상세 통계 탭 ==================== */
+
+.statistics-page .tab-labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+    flex: none;
+}
+
+.statistics-page .tab-labels button,
+.statistics-page .trend-switch button {
+    border: 1px solid #dce2ea;
+    border-radius: 5px;
+    background: #fff;
+    font-size: 12px;
+    color: #495057;
+    transition: background-color .15s;
+}
+
+.statistics-page .tab-labels button {
+    padding: 6px 10px;
+}
+
+.statistics-page .tab-labels button:hover {
+    background-color: #f1f5f9;
+}
+
+.statistics-page .tab-labels button.active {
+    background: #3478df;
+    border-color: #3478df;
+    color: white;
+}
+
+.statistics-page .tab-panel {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    flex-direction: column;
+}
+
+.statistics-page .tab-panel.active {
+    display: flex;
+}
+
+.statistics-page .tab-panel h6 {
+    font-size: 13px;
+    margin: 4px 0 8px;
+}
+
+/* ==================== 꺾은선 그래프 ==================== */
+
+.statistics-page .trend-switch {
+    display: flex;
+    gap: 4px;
+}
+
+.statistics-page .trend-switch button {
+    padding: 5px 9px;
+}
+
+.statistics-page .trend-switch button.active.price {
+    background: #3478df;
+    border-color: #3478df;
+    color: white;
+}
+
+.statistics-page .trend-switch button.active.quantity {
+    background: #16a085;
+    border-color: #16a085;
+    color: white;
+}
+
+.statistics-page .chart-wrap {
+    position: relative;
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.statistics-page .chart-wrap svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* ==================== 도넛 그래프 ==================== */
+
+.statistics-page .donut-container {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    container-type: size;
+}
+
+.statistics-page .donut-chart {
+    position: relative;
+    width: min(200px, 94cqw, 94cqh);
+    aspect-ratio: 1;
+    flex: none;
+    border-radius: 50%;
+    background-color: #e5e9ef;
+}
+
+.statistics-page .donut-chart > svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.statistics-page .donut-center {
+    position: absolute;
+    inset: 19%;
+    z-index: 1;
+    border-radius: 50%;
+    background-color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.statistics-page .donut-number {
+    font-size: clamp(16px, 2vw, 25px);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.statistics-page .donut-center small {
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.statistics-page .rate-summary {
+    font-size: 12px;
+    text-align: center;
+    margin-top: 8px;
+}
+
+.statistics-page .legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+.statistics-page .legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 4px;
+    flex: none;
+}
+
+.statistics-page .legend-blue {
+    background-color: #3478df;
+}
+
+.statistics-page .legend-gray {
+    background-color: #e5e9ef;
+}
+
+/* ==================== 식재료별 폐기 비용 ==================== */
+
+.statistics-page .ingredient-chart-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+.statistics-page .ingredient-chart-layout .donut-container {
+    width: 100%;
+    height: 100%;
+}
+
+.statistics-page .ingredient-total {
+    font-size: clamp(10px, 1.1vw, 19px);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.statistics-page .ingredient-legend {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 0;
+    font-size: 12px;
+}
+
+.statistics-page .ingredient-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.statistics-page .ingredient-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.statistics-page .ingredient-price {
+    margin-left: auto;
+    white-space: nowrap;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==================== 폐기율 막대 ==================== */
+
+.statistics-page .rate-bar {
+    height: 7px;
+    border-radius: 4px;
+    background: #e5e9ef;
+    overflow: hidden;
+    margin-top: 4px;
+}
+
+.statistics-page .rate-bar-fill {
+    height: 100%;
+    background: #3478df;
+    border-radius: 4px;
+}
+
+/* ==================== 반응형 ==================== */
+
+@media (max-width: 1200px) {
+    .statistics-page .chart-section {
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.7fr);
+    }
+
+    .statistics-page .dashboard-head h6 {
+        font-size: 12px;
+    }
+
+    .statistics-page .ingredient-chart-layout {
+        gap: 6px;
+    }
+
+    .statistics-page .ingredient-legend {
+        font-size: 10px;
+        gap: 7px;
+    }
+
+    .statistics-page .trend-switch button {
+        font-size: 11px;
+        padding: 4px 6px;
+    }
+}
