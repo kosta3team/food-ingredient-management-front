@@ -6,6 +6,8 @@ export interface SaleFilter {
     storeName?: string;
     startDate: string;
     endDate: string;
+    sortType?: string; // desc: 최신순, asc: 오래된순
+    size?: string;     // 한 페이지 건수
 }
 
 // 값이 있는 검색 조건만 서버로
@@ -15,6 +17,8 @@ export const toParams = (filter: SaleFilter) => {
     if (filter.storeName?.trim()) params.storeName = filter.storeName.trim();
     if (filter.startDate) params.startDate = filter.startDate;
     if (filter.endDate) params.endDate = filter.endDate;
+    if (filter.sortType) params.sortType = filter.sortType;
+    if (filter.size) params.size = filter.size;
     return params;
 };
 
