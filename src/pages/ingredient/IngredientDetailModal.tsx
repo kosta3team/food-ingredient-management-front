@@ -105,7 +105,7 @@ export default function IngredientDetailModal({ ingredientId, onClose, onEdit }:
                     </section>
                 </div>
 
-                <footer>
+                <footer className="modal-actions">
                     <button className="primary" onClick={() => onEdit(detail)}>수정</button>
                     <button onClick={onClose}>닫기</button>
                 </footer>

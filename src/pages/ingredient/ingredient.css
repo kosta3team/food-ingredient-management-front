@@ -149,7 +149,8 @@
     margin-top: 12px;
 }
 
-.list-actions button {
+.list-actions button,
+.ingredient-modal footer.modal-actions button {
     height: 32px;
     padding: 0 14px;
     border: 1px solid #6c757d;
@@ -160,7 +161,8 @@
     white-space: nowrap;
 }
 
-.list-actions .primary {
+.list-actions .primary,
+.ingredient-modal footer.modal-actions .primary {
     padding: 0 22px;
     border-color: #0d6efd;
     background: #0d6efd;
