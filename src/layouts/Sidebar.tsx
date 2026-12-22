@@ -6,7 +6,7 @@ import { useHome } from "../hooks/useHome";
 // 본사 전용 메뉴 : HQ / HQ_ADMIN
 const HQ_MENU = [
     { icon: "♻", title: "폐기관리", links: [
-        { to: "/hq/disposalList", label: "폐기 조회" },
+        { to: "/hq/disposals", label: "폐기 조회" },
         { to: "/hq/disposalStatistics", label: "폐기 통계" },
     ]},
     { icon: "▣", title: "재고관리", links: [{ to: "/hq/inventory", label: "재고 조회" }] },
