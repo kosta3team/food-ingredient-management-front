@@ -2,7 +2,7 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import api from "../../utils/api";
 import { formatDateTime, formatNumber } from "../../utils/format";
-import type { PageResult } from "../../utils/types";
+import type { PageResult } from "../../types/common";
 import Pagination from "../../components/Pagination";
 import type { Sale, SaleSummary } from "./saleTypes";
 import SaleDetailModal from "./SaleDetailModal";
