@@ -2,7 +2,8 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import api from "../../utils/api";
 import { formatDateTime, formatNumber, statusClass } from "../../utils/format";
-import type { Disposal, PageResult } from "../../utils/types";
+import type { PageResult } from "../../types/common";
+import type { Disposal } from "./types";
 import Pagination from "../../components/Pagination";
 import DisposalModal from "./DisposalModal";
 import "./Disposal.css";
