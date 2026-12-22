@@ -3,6 +3,7 @@ import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import api from "../../utils/api";
 import { formatDateTime, formatNumber } from "../../utils/format";
 import type { HqInventoryDetail } from "./inventoryTypes";
+import { quantityText } from "./inventoryUtils";
 import "./inventory.css";
 
 interface Props {
@@ -72,7 +73,7 @@ export default function HqInventoryDetailModal({ storeId, ingredientId, orderDet
                         <div className="title-row">
                             <h4>{detail.ingredientName}</h4>
                             <div className="quantity">
-                                잔여수량 <strong>{formatNumber(detail.currentQuantity)}</strong> {detail.orderUnit}
+                                잔여수량 <strong>{quantityText(detail)}</strong>
                             </div>
                         </div>
                         <dl>

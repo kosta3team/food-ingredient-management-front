@@ -1,14 +1,15 @@
 // 본사 재고 목록 (기존 hqInventoryList.html + hqInventoryList.js)
 import { useEffect, useState } from "react";
 import api from "../../utils/api";
-import { formatDateTime, formatNumber } from "../../utils/format";
+import { formatDateTime } from "../../utils/format";
 import type { PageResult } from "../../types/common";
 import Pagination from "../../components/Pagination";
 import SearchFilter from "../../components/SearchFilter";
 import Table from "../../components/Table";
-import ListTitle from "../../components/ListTitle";
 import TextFilter from "../../components/TextFilter";
+import InventoryListHeader from "./components/InventoryListHeader";
 import type { HqInventory } from "./inventoryTypes";
+import { quantityText } from "./inventoryUtils";
 import HqInventoryDetailModal from "./HqInventoryDetailModal";
 import InventoryDisposalModal from "./InventoryDisposalModal";
 import "../disposal/Disposal.css"; // 목록 화면 공통 모양을 임시로 빌려 씀
@@ -20,6 +21,7 @@ const INITIAL_FILTER = {
     dateType: "",   // "" 전체 기간, "storeAt" 입고일시, "consumptionAt" 소비기한
     startDate: "",
     endDate: "",
+    size: "10",
 };
 
 const HQ_COLUMNS = ["번호", "직영점명", "식재료명", "보관유형", "잔여수량", "입고일시", "소비기한", "담당자", "상세", "폐기"];
@@ -33,6 +35,7 @@ const toParams = (filter: Filter) => {
 
     if (filter.storeName.trim()) params.storeName = filter.storeName.trim();
     if (filter.ingredientName.trim()) params.ingredientName = filter.ingredientName.trim();
+    if (filter.size) params.size = filter.size;
 
     if (filter.dateType) {
         const prefix = filter.dateType === "storeAt" ? "store" : "manage";
@@ -78,6 +81,13 @@ export default function HqInventoryList() {
         setFilter({ ...filter, [name]: value });
     };
 
+    // 표시 개수는 바꾸자마자 다시 조회
+    const changeAndSearch = (name: string, value: string) => {
+        const next = { ...filter, [name]: value }; // 바뀐 값이 반영된 새 검색 조건
+        setFilter(next);
+        search(1, next); // setFilter는 바로 반영되지 않아서 next로 조회
+    };
+
     const list = result?.list ?? [];
     const message = error ? "재고 목록을 불러오지 못했습니다."
         : result && list.length === 0 ? "조회된 재고가 없습니다."
@@ -90,7 +100,7 @@ export default function HqInventoryList() {
                 <td>{item.storeName}</td>
                 <td>{item.ingredientName}</td>
                 <td>{item.storageType}</td>
-                <td>{formatNumber(item.currentQuantity)} {item.orderUnit}</td>
+                <td>{quantityText(item)}</td>
                 <td>{formatDateTime(item.storeAt)}</td>
                 <td>{formatDateTime(item.consumptionAt)}</td>
                 <td>{item.userName ?? "-"}</td>
@@ -130,7 +140,7 @@ export default function HqInventoryList() {
 
             {/* 목록 */}
             <section className="box list">
-                <ListTitle title="재고 목록" total={result?.total} />
+                <InventoryListHeader title="재고 목록" total={result?.total} size={filter.size} onChange={changeAndSearch} />
                 <Table columns={HQ_COLUMNS} list={error ? [] : list} message={message} renderRow={renderRow} />
                 <Pagination result={result} onChange={page => search(page)} />
             </section>
