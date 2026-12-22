@@ -1,5 +1,5 @@
 // 식재료 화면에서 쓰는 서버 응답 타입
-// 목록 응답 형태(PageResult)는 공통: ../../utils/types
+// 목록 응답 형태(PageResult)는 공통: ../../types/common
 
 // 식재료 목록 한 줄 (서버 IngredientListResponseDTO)
 export interface Ingredient {
