@@ -1,11 +1,16 @@
 // 직영점 판매 목록 (기존 storeSaleList.html)
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useState } from "react";
 import api from "../../utils/api";
 import { formatDateTime, formatNumber } from "../../utils/format";
 import type { PageResult } from "../../types/common";
 import Pagination from "../../components/Pagination";
+import SummaryCard from "../../components/SummaryCard";
+import SearchFilter from "../../components/SearchFilter";
+import Table from "../../components/Table";
+import PeriodFilter from "./components/PeriodFilter";
 import SaleDetailModal from "./SaleDetailModal";
 import type { Sale, SaleSummary } from "./saleTypes";
+import { isWrongPeriod, menuText, toParams } from "./saleUtils";
 import "../disposal/Disposal.css"; // 목록 화면 공통 모양을 임시로 빌려 씀
 
 // 검색 조건 기본값 (name 속성과 서버 파라미터 이름이 같다)
@@ -14,21 +19,7 @@ const INITIAL_FILTER = {
     endDate: "",
 };
 
-type Filter = typeof INITIAL_FILTER;
-type InputEvent = ChangeEvent<HTMLInputElement>;
-
-// 값이 있는 검색 조건만 서버로 보낸다
-const toParams = (filter: Filter) => {
-    const params: Record<string, string> = {};
-
-    if (filter.startDate) params.startDate = filter.startDate;
-    if (filter.endDate) params.endDate = filter.endDate;
-    return params;
-};
-
-// "불갈비버거 외 1건" 형태의 메뉴 표시
-const menuText = (sale: Sale) =>
-    sale.otherMenuCount > 0 ? `${sale.menuName} 외 ${sale.otherMenuCount}건` : sale.menuName;
+const STORE_COLUMNS = ["판매일시", "판매 메뉴", "총 수량", "총 판매금액", "상세"];
 
 export default function StoreSaleList() {
     const [filter, setFilter] = useState(INITIAL_FILTER);
@@ -62,7 +53,7 @@ export default function StoreSaleList() {
 
     // 검색 버튼: 기간을 잘못 입력했으면 알리고 조회하지 않음
     const searchFirstPage = () => {
-        if (filter.startDate && filter.endDate && filter.startDate > filter.endDate) {
+        if (isWrongPeriod(filter.startDate, filter.endDate)) {
             alert("시작일이 종료일보다 늦을 수 없습니다.");
             return;
         }
@@ -70,43 +61,43 @@ export default function StoreSaleList() {
     };
 
     // 입력값 변경
-    const change = (e: InputEvent) => {
-        setFilter({ ...filter, [e.target.name]: e.target.value });
+    const change = (name: string, value: string) => {
+        setFilter({ ...filter, [name]: value });
     };
 
     const list = result?.list ?? [];
     const message = error ? "판매 목록을 불러오지 못했습니다."
         : result && list.length === 0 ? "조회된 판매가 없습니다."
-        : null;
+        : undefined;
+
+    function renderRow(item: Sale) {
+        return (
+            <tr key={item.saleId}>
+                <td>{formatDateTime(item.saleAt)}</td>
+                <td>{menuText(item)}</td>
+                <td>{formatNumber(item.totalQuantity)} 개</td>
+                <td className="price">{formatNumber(item.totalPrice)}원</td>
+                <td><button onClick={() => setDetailId(item.saleId)}>상세</button></td>
+            </tr>
+        );
+    }
 
     return (
         <div className="disposal-page">
 
             {/* 판매 요약 */}
             <section className="summary">
-                <div>오늘 판매 금액 <strong>{formatNumber(summary?.todayPrice)}원</strong></div>
-                <div>이번달 판매 금액 <strong>{formatNumber(summary?.monthPrice)}원</strong></div>
-                <div>오늘 판매 건수 <strong>{formatNumber(summary?.todayCount)}건</strong></div>
-                <div>이번달 판매 건수 <strong>{formatNumber(summary?.monthCount)}건</strong></div>
+                <SummaryCard title="오늘 판매 금액" value={summary?.todayPrice} unit="원" />
+                <SummaryCard title="이번달 판매 금액" value={summary?.monthPrice} unit="원" />
+                <SummaryCard title="오늘 판매 건수" value={summary?.todayCount} unit="건" />
+                <SummaryCard title="이번달 판매 건수" value={summary?.monthCount} unit="건" />
             </section>
 
             {/* 검색 조건 */}
             <section className="box">
-                <div className="filters">
-                    <label className="period">
-                        판매일
-                        <div>
-                            <input type="date" name="startDate" value={filter.startDate} onChange={change} />
-                            ~
-                            <input type="date" name="endDate" value={filter.endDate} onChange={change} />
-                        </div>
-                    </label>
-
-                    <div className="actions">
-                        <button onClick={() => setFilter(INITIAL_FILTER)}>초기화</button>
-                        <button className="primary" onClick={searchFirstPage}>검색</button>
-                    </div>
-                </div>
+                <SearchFilter onReset={() => setFilter(INITIAL_FILTER)} onSearch={searchFirstPage}>
+                    <PeriodFilter label="판매일" startDate={filter.startDate} endDate={filter.endDate} onChange={change} />
+                </SearchFilter>
             </section>
 
             {/* 목록 */}
@@ -118,36 +109,7 @@ export default function StoreSaleList() {
                     </div>
                 </div>
 
-                <div className="list-table">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>판매일시</th>
-                                <th>판매 메뉴</th>
-                                <th>총 수량</th>
-                                <th>총 판매금액</th>
-                                <th>상세</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {message && (
-                                <tr className="message"><td colSpan={5}>{message}</td></tr>
-                            )}
-
-                            {!error && list.map(item => (
-                                <tr key={item.saleId}>
-                                    <td>{formatDateTime(item.saleAt)}</td>
-                                    <td>{menuText(item)}</td>
-                                    <td>{formatNumber(item.totalQuantity)} 개</td>
-                                    <td className="price">{formatNumber(item.totalPrice)}원</td>
-                                    <td><button onClick={() => setDetailId(item.saleId)}>상세</button></td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-
+                <Table columns={STORE_COLUMNS} list={error ? [] : list} message={message} renderRow={renderRow} />
                 <Pagination result={result} onChange={page => search(page)} />
             </section>
 
