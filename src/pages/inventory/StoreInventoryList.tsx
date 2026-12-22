@@ -5,8 +5,8 @@ import type { PageResult } from "../../types/common";
 import Pagination from "../../components/Pagination";
 import SearchFilter from "../../components/SearchFilter";
 import Table from "../../components/Table";
-import ListTitle from "../../components/ListTitle";
 import TextFilter from "../../components/TextFilter";
+import InventoryListHeader from "./components/InventoryListHeader";
 import type { StoreInventory } from "./inventoryTypes";
 import { quantityText } from "./inventoryUtils";
 import InventoryDetailModal from "./InventoryDetailModal";
@@ -16,6 +16,7 @@ import "../disposal/Disposal.css"; // 목록 화면 공통 모양을 임시로 �
 // 검색 조건 기본값 
 const INITIAL_FILTER = {
     ingredientName: "",
+    size: "10",
 };
 
 const STORE_COLUMNS = ["번호", "분류", "식재료명", "보관유형", "잔여수량", "담당자", "상세", "폐기"];
@@ -45,6 +46,13 @@ export default function StoreInventoryList() {
     // 입력값 변경
     const change = (name: string, value: string) => {
         setFilter({ ...filter, [name]: value });
+    };
+
+    // 표시 개수는 바꾸자마자 다시 조회
+    const changeAndSearch = (name: string, value: string) => {
+        const next = { ...filter, [name]: value }; // 바뀐 값이 반영된 새 검색 조건
+        setFilter(next);
+        search(1, next); // setFilter는 바로 반영되지 않아서 next로 조회
     };
 
     const list = result?.list ?? [];
@@ -80,7 +88,7 @@ export default function StoreInventoryList() {
 
             {/* 목록 */}
             <section className="box list">
-                <ListTitle title="재고 목록" total={result?.total} />
+                <InventoryListHeader title="재고 목록" total={result?.total} size={filter.size} onChange={changeAndSearch} />
                 <Table columns={STORE_COLUMNS} list={error ? [] : list} message={message} renderRow={renderRow} />
                 <Pagination result={result} onChange={page => search(page)} />
             </section>
