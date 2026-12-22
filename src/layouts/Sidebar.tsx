@@ -8,7 +8,7 @@ const HQ_MENU = [
     { icon: "♻", title: "폐기관리", links: [
         { to: "/hq/disposals", label: "폐기 조회" },
     ]},
-    { icon: "▣", title: "재고관리", links: [{ to: "/hq/inventory", label: "재고 조회" }] },
+    { icon: "▣", title: "재고관리", links: [{ to: "/hq/inventorys", label: "재고 조회" }] },
     { icon: "🥬", title: "식재료 관리", links: [{ to: "/hq/ingredients", label: "식재료 조회" }] },
     { icon: "📊", title: "판매관리", links: [{ to: "/hq/sales", label: "판매 조회" }] },
     { icon: "🛒", title: "발주관리", links: [
@@ -19,7 +19,7 @@ const HQ_MENU = [
 // 직영점 전용 메뉴 : STORE
 const STORE_MENU = [
     { icon: "♻", title: "폐기관리", links: [{ to: "/store/disposalList", label: "폐기 조회" }] },
-    { icon: "▣", title: "재고관리", links: [{ to: "/store/inventory", label: "재고 조회" }] },
+    { icon: "▣", title: "재고관리", links: [{ to: "/store/inventorys", label: "재고 조회" }] },
     { icon: "📊", title: "판매관리", links: [{ to: "/store/sales", label: "판매 조회" }] },
     { icon: "🛒", title: "발주관리", links: [
         { to: "/store/orders", label: "발주 조회" },
