@@ -34,21 +34,21 @@ export default function StoreDisposal() {
     const [detailId, setDetailId] = useState<number | null>(null); // 상세 모달로 보고 있는 폐기
 
     // 목록 조회
-    const search = (page: number, searchFilter = filter) => {
+    function search(page: number, searchFilter = filter) {
         api.get("/api/v1/store/disposalList", { params: { ...searchFilter, page } })
             .then(response => {
                 setResult(response.data);
                 setError(false);
             })
             .catch(() => setError(true));
-    };
+    }
 
     // 확인 필요한 폐기 건수 조회
-    const loadSummary = () => {
+    function loadSummary() {
         api.get("/api/v1/store/needToUpdateAppInfoCount")
             .then(response => setNeedToUpdateCount(response.data))
             .catch(error => console.error("폐기 카드 갱신 실패:", error));
-    };
+    }
 
     // 처음 들어왔을 때: 목록, 확인 필요한 폐기 건수
     useEffect(() => {
@@ -57,25 +57,25 @@ export default function StoreDisposal() {
     }, []);
 
     // 상세 모달 닫기: 삭제·확인 등록했으면 목록과 건수 다시 조회
-    const closeDetail = (changed: boolean) => {
+    function closeDetail(changed: boolean) {
         setDetailId(null);
         if (changed) {
             search(1);
             loadSummary();
         }
-    };
+    }
 
     // 입력값 변경
-    const change = (name:string, value:string) => {
+    function change(name: string, value: string) {
         setFilter({ ...filter, [name]: value });
-    };
+    }
 
     // 정렬, 표시 개수는 바꾸자마자 다시 조회
-    const changeAndSearch = (name: string, value: string) => {
+    function changeAndSearch(name: string, value: string) {
         const next = { ...filter, [name]: value }; // 바뀐 값이 반영된 새 검색 조건
         setFilter(next);
         search(1, next); // setFilter는 바로 반영되지 않아서 next로 조회
-    };
+    }
 
     const list = result?.list ?? [];
     const message = error ? "목록을 불러오는 중 오류가 발생했습니다."
