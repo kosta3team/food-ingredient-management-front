@@ -10,6 +10,9 @@ export interface StoreInventory {
     storageType: string;       // 보관 방법
     currentQuantity: number;
     orderUnit: string;         // 단위
+    partialDisposedQuantity: number; // 낱개로 이미 폐기한 수량
+    capacity: number;          // 입고 단위 1개 안의 낱개 수
+    capacityUnit: string | null;
     userName: string;          // 담당자
 }
 
@@ -23,6 +26,9 @@ export interface HqInventory {
     storageType: string;
     currentQuantity: number;
     orderUnit: string;
+    partialDisposedQuantity: number; // 낱개로 이미 폐기한 수량
+    capacity: number;
+    capacityUnit: string | null;
     storeAt: string | null;        // 입고일시
     consumptionAt: string | null;  // 소비기한
     userName: string;
@@ -47,6 +53,7 @@ export interface StoreInventoryDetail {
     ingredientName: string;
     currentQuantity: number;
     orderUnit: string;
+    partialDisposedQuantity: number; // 낱개로 이미 폐기한 수량
     capacity: number;
     capacityUnit: string;
     storageType: string;
@@ -69,6 +76,9 @@ export interface InventoryBatch {
     orderQuantity: number;
     currentQuantity: number;        // 남은 수량
     orderUnit: string;
+    capacity: number;               // 입고 단위 1개 안의 낱개 수
+    capacityUnit: string | null;    // 낱개 단위
+    partialDisposedQuantity: number; // 낱개로 이미 폐기한 수량
 }
 
 
@@ -87,6 +97,7 @@ export interface HqInventoryDetail {
     ingredientName: string;
     currentQuantity: number;
     orderUnit: string;
+    partialDisposedQuantity: number; // 낱개로 이미 폐기한 수량
     capacity: number;
     capacityUnit: string;
     storageType: string;

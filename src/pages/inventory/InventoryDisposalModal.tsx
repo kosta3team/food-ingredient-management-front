@@ -1,4 +1,4 @@
-// 직영점 재고 폐기 요청 모달 (기존 inventoryDisposal.js) - 통폐기만 지원
+// 재고 폐기 요청 모달 (기존 inventoryDisposal.js) - 직영점: 통폐기/부분폐기, 본사: 통폐기만
 import { useEffect, useState, type ChangeEvent, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import api from "../../utils/api";
 import { getClaims } from "../../utils/auth";
@@ -17,14 +17,19 @@ interface Props {
 
 const DIRECT = "직접 입력"; // 사유에서 직접 입력을 고르면 상세 사유 칸이 나온다
 
+const WHOLE = "통폐기";
+const PARTIAL = "부분폐기";
+
 const INITIAL_FORM = {
+    disposalUnit: WHOLE,
+    partialQuantity: "",
     processingMethod: "",
     disposalType: "",
     disposalReason: "",
     detailReason: "",
 };
 
-type FieldEvent = ChangeEvent<HTMLSelectElement | HTMLTextAreaElement>;
+type FieldEvent = ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
 
 const formatDay = (value?: string | null) => (value ? value.substring(0, 10) : "—");
 
@@ -107,16 +112,33 @@ export default function InventoryDisposalModal({ storeId, ingredientId, ingredie
     };
 
     const isDirect = form.disposalReason === DIRECT;
+    const selected = batches.find(item => String(item.orderDetailId) === batchId);
+    const canPartial = !isHq && !!selected && selected.capacity - selected.partialDisposedQuantity - 1 >= 1; // 부분폐기는 직영점만, 더 폐기할 낱개가 있을 때만
+    const isPartial = canPartial && form.disposalUnit === PARTIAL;
 
     // 등록
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        if (!confirm("선택한 입고 건의 남은 수량 전체를 폐기 요청하시겠습니까?")) return;
+        const current = selected;
+        const max = current ? current.capacity - current.partialDisposedQuantity - 1 : 0; // 남은 낱개가 1개는 있어야 한다
+        const quantity = Number(form.partialQuantity);
+
+        if (isPartial && (!Number.isInteger(quantity) || quantity < 1 || quantity > max)) {
+            alert(`폐기수량은 1 ~ ${max} 사이의 정수로 입력하세요.`);
+            return;
+        }
+
+        const message = isPartial
+            ? `선택한 입고 건에서 ${quantity} ${current?.capacityUnit ?? "개"}를 부분 폐기 요청하시겠습니까?`
+            : "선택한 입고 건의 남은 수량 전체를 폐기 요청하시겠습니까?";
+        if (!confirm(message)) return;
 
             api.post(isHq ? "/api/inventory/disposal" : "/api/store/inventory/disposal", {
             storeId: isHq ? storeId : undefined, // 본사는 어느 직영점인지 알려야 한다
             ingredientId,
             orderDetailId: Number(batchId),
+            disposalUnit: isPartial ? PARTIAL : WHOLE,
+            disposalQuantity: isPartial ? quantity : null,
             processingMethod: form.processingMethod,
             disposalType: form.disposalType,
             disposalReason: form.disposalReason,
@@ -132,6 +154,7 @@ export default function InventoryDisposalModal({ storeId, ingredientId, ingredie
     if (!loaded) return null;
 
     const batch = batches.find(item => String(item.orderDetailId) === batchId);
+    const partialMax = batch ? batch.capacity - batch.partialDisposedQuantity - 1 : 0; // 부분폐기로 폐기할 수 있는 최대 낱개 수
 
     return (
         <div className="inventory-modal" onClick={closeOnBackdrop}>
@@ -179,12 +202,26 @@ export default function InventoryDisposalModal({ storeId, ingredientId, ingredie
 
                                 <label>
                                     폐기수량
-                                    <input type="text" value={batch ? `${formatNumber(batch.currentQuantity)} ${batch.orderUnit}` : ""} readOnly />
+                                    {isPartial ? (
+                                        <input type="number" name="partialQuantity" value={form.partialQuantity} onChange={change}
+                                               min={1} max={partialMax} step={1} required
+                                               placeholder={`1 ~ ${partialMax} ${batch?.capacityUnit ?? "개"}`} />
+                                    ) : (
+                                        <input type="text" value={batch ? `${formatNumber(batch.currentQuantity)} ${batch.orderUnit}` : ""} readOnly />
+                                    )}
                                 </label>
 
                                 <label>
                                     폐기단위
-                                    <input type="text" value="통폐기" readOnly />
+                                    {isHq ? (
+                                        <input type="text" value={WHOLE} readOnly />
+                                    ) : (
+                                        <select name="disposalUnit" value={isPartial ? PARTIAL : WHOLE}
+                                                onChange={change} disabled={!canPartial}>
+                                            <option>{WHOLE}</option>
+                                            <option>{PARTIAL}</option>
+                                        </select>
+                                    )}
                                 </label>
 
                                 <label>
