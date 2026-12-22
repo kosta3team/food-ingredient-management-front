@@ -7,7 +7,7 @@ import type { Disposal } from "./types";
 import Pagination from "../../components/Pagination";
 import DisposalModal from "./DisposalModal";
 import "./Disposal.css";
-import SummaryCard from "./components/SummaryCard";
+import SummaryCard from "../../components/SummaryCard";
 import TableHead from "./components/TableHead";
 import TableBody from "./components/TableBody";
 
