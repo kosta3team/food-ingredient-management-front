@@ -1,4 +1,4 @@
-import { formatNumber } from "../../../utils/format";
+import { formatNumber } from "../utils/format";
 
 interface ListTitleProps {
     title: string;
