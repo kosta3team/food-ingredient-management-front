@@ -6,10 +6,10 @@ import type { PageResult } from "../../types/common";
 import Pagination from "../../components/Pagination";
 import SummaryCard from "../../components/SummaryCard";
 import SearchFilter from "../../components/SearchFilter";
-import ListTitle from "../../components/ListTitle";
 import TextFilter from "../../components/TextFilter";
 import Table from "../../components/Table";
 import PeriodFilter from "./components/PeriodFilter";
+import SaleListHeader from "./components/SaleListHeader";
 import SaleDetailModal from "./SaleDetailModal";
 import type { Sale, SaleSummary } from "./saleTypes";
 import { isWrongPeriod, menuText, toParams } from "./saleUtils";
@@ -20,6 +20,8 @@ const INITIAL_FILTER = {
     storeName: "",
     startDate: "",
     endDate: "",
+    sortType: "desc",
+    size: "10",
 };
 
 const HQ_COLUMNS = ["판매일시", "직영점", "판매 메뉴", "총 수량", "총 판매금액", "상세"];
@@ -68,6 +70,13 @@ export default function HqSaleList() {
         setFilter({ ...filter, [name]: value });
     };
 
+    // 정렬, 표시 개수는 바꾸자마자 다시 조회
+    const changeAndSearch = (name: string, value: string) => {
+        const next = { ...filter, [name]: value }; // 바뀐 값이 반영된 새 검색 조건
+        setFilter(next);
+        search(1, next); // setFilter는 바로 반영되지 않아서 next로 조회
+    };
+
     const list = result?.list ?? [];
     const message = error ? "판매 목록을 불러오지 못했습니다."
         : result && list.length === 0 ? "조회된 판매가 없습니다."
@@ -109,7 +118,7 @@ export default function HqSaleList() {
 
             {/* 목록 */}
             <section className="box list">
-                <ListTitle title="전체 판매 목록" total={result?.total} />
+                <SaleListHeader title="전체 판매 목록" total={result?.total} sortType={filter.sortType} size={filter.size} onChange={changeAndSearch} />
 
                 <Table columns={HQ_COLUMNS} list={error ? [] : list} message={message} renderRow={renderRow} />
                 <Pagination result={result} onChange={page => search(page)} />
