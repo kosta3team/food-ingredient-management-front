@@ -8,10 +8,9 @@ import Pagination from "../../components/Pagination";
 import DisposalModal from "./DisposalModal";
 import "./Disposal.css";
 import SummaryCard from "../../components/SummaryCard";
-import TableHead from "./components/TableHead";
-import TableBody from "./components/TableBody";
 import ListHeader from "../../components/ListHeader";
 import SearchFilter from "../../components/SearchFilter";
+import Table from "../../components/Table";
 
 // 검색 조건 기본값 (name 속성과 서버 파라미터 이름이 같다)
 const INITIAL_FILTER = {
@@ -191,14 +190,7 @@ export default function HqDisposal() {
             {/* 목록 */}
             <section className="box list">
                 <ListHeader title="폐기 목록" total={result?.total} sortType={filter.sortType} size={filter.size} onChange={changeAndSearch} />
-
-                <div className="list-table">
-                    <table>
-                        <TableHead columns={HQ_COLUMNS} />
-                        <TableBody list={error ? [] : list} colSpan={HQ_COLUMNS.length} message={message} renderRow={renderRow} />
-                    </table>
-                </div>
-
+                <Table columns={HQ_COLUMNS} list={error ? [] : list} message={message} renderRow={renderRow} />
                 <Pagination result={result} onChange={page => search(page)} />
             </section>
             

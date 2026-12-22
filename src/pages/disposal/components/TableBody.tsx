@@ -1,3 +1,4 @@
+// 팀원 공유 차원에서 유지 -> 삭제 예정
 interface TableBodyProps<T> {
     list: T[];
     colSpan: number;
