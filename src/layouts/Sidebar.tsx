@@ -18,7 +18,7 @@ const HQ_MENU = [
 
 // 직영점 전용 메뉴 : STORE
 const STORE_MENU = [
-    { icon: "♻", title: "폐기관리", links: [{ to: "/store/disposalList", label: "폐기 조회" }] },
+    { icon: "♻", title: "폐기관리", links: [{ to: "/store/disposals", label: "폐기 조회" }] },
     { icon: "▣", title: "재고관리", links: [{ to: "/store/inventorys", label: "재고 조회" }] },
     { icon: "📊", title: "판매관리", links: [{ to: "/store/sales", label: "판매 조회" }] },
     { icon: "🛒", title: "발주관리", links: [
