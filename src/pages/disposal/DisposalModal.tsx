@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent, type ReactNode } from "react";
 import api from "../../utils/api";
 import { formatDateTime, formatNumber, statusClass } from "../../utils/format";
-import type { DisposalDetail } from "../../utils/types";
+import type { DisposalDetail } from "./types";
 import "./DisposalModal.css";
 
 interface Props {
