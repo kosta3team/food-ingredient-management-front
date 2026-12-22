@@ -1,4 +1,5 @@
 // 발주 제안 화면용 타입 · 계산 · 표시 함수 (서버 호출은 orderProposalApi.ts)
+import type { PageResult } from '../../types/common';
 
 export type ProposalStatus = '대기' | '승인' | '만료' | '취소';
 
@@ -126,23 +127,9 @@ export function upcomingOrderDates(count = 6): string[] {
 }
 
 // ── 페이지네이션 ─────────────────────────────────────────────
-// 백엔드(PageHelper)의 PageInfo 응답과 같은 모양
-export const PAGE_SIZE_OPTIONS = [5, 10, 15] as const;
-export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
-
-export interface PageInfo<T> {
-  list: T[];
-  total: number; // 전체 건수 (count 쿼리 결과)
-  pageNum: number; // 현재 페이지 (1부터)
-  pageSize: number; // 한 페이지 건수
-  pages: number; // 전체 페이지 수
-  startRow: number; // 화면에 보이는 첫 행 번호 (1부터, 0건이면 0)
-  endRow: number; // 화면에 보이는 마지막 행 번호
-}
-
-// 본사 목록은 전체를 받아 화면에서 필터하므로, 잘라서 PageInfo를 만듭니다.
+// 본사 목록은 전체를 받아 화면에서 필터하므로, 잘라서 공통 PageResult를 만듭니다.
 // reasonable: true 처럼 범위를 벗어난 page는 1 ~ 마지막 페이지로 맞춥니다.
-export function toPageInfo<T>(all: T[], page: number, size: number): PageInfo<T> {
+export function toPageResult<T>(all: T[], page: number, size: number): PageResult<T> {
   const total = all.length;
   const pages = Math.ceil(total / size);
   const pageNum = Math.min(Math.max(1, page), Math.max(1, pages));
@@ -152,7 +139,6 @@ export function toPageInfo<T>(all: T[], page: number, size: number): PageInfo<T>
     list,
     total,
     pageNum,
-    pageSize: size,
     pages,
     startRow: list.length ? offset + 1 : 0,
     endRow: offset + list.length,

@@ -1,7 +1,7 @@
 // 본사 · 발주 제안 (목록 + 등록 모달 + 상세 조회 모달)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './orderProposal.css';
-import type { DraftItem, IngredientOption, PageSize, Proposal, ProposalDetail, ProposalStatus, Store } from './orderProposalData.ts';
+import type { DraftItem, IngredientOption, Proposal, ProposalDetail, ProposalStatus, Store } from './orderProposalData.ts';
 import {
   STATUSES,
   deadlineOf,
@@ -11,7 +11,7 @@ import {
   itemsTotal,
   nextDay,
   PROPOSAL_REASON,
-  toPageInfo,
+  toPageResult,
   upcomingOrderDates,
   won,
 } from './orderProposalData.ts';
@@ -26,7 +26,12 @@ import {
   getLastWeekItems,
   getMyStores,
 } from './orderProposalApi.ts';
-import { InfoGrid, ListFooter, Modal, PageSizeSelect, Pagination, ProposalItemsTable, ResultBadge, StatusBadge } from './components/OrderProposalParts.tsx';
+import { InfoGrid, Modal, ProposalItemsTable, ResultBadge, StatusBadge } from './components/OrderProposalParts.tsx';
+import SummaryCard from '../../components/SummaryCard';
+import SearchFilter from '../../components/SearchFilter';
+import ListHeader from '../../components/ListHeader';
+import Table from '../../components/Table';
+import Pagination from '../../components/Pagination';
 
 type SearchType = '전체' | '제안번호' | '지점명';
 interface Filter {
@@ -38,13 +43,16 @@ interface Filter {
 }
 const EMPTY_FILTER: Filter = { searchType: '전체', keyword: '', from: '', to: '', status: '전체' };
 
+const HQ_COLUMNS = ['순번', '제안번호', '발주일자', '직영점명', '제안요약', '총금액', '상태', '응답기한', '응답일시', '상세'];
+
 function HqOrderProposalPage() {
   const [proposals, setProposals] = useState<Proposal[]>([]); // 담당 직영점의 제안 전체
   const [listMessage, setListMessage] = useState('불러오는 중입니다.'); // 표시할 제안이 없을 때 문구
   const [draft, setDraft] = useState<Filter>(EMPTY_FILTER); // 입력 중인 조건
   const [filter, setFilter] = useState<Filter>(EMPTY_FILTER); // 검색 버튼으로 적용된 조건
   const [page, setPage] = useState(1);
-  const [size, setSize] = useState<PageSize>(5);
+  const [sortType, setSortType] = useState('desc'); // 제안번호 순 (desc 최신순)
+  const [size, setSize] = useState('5'); // ListHeader가 문자열로 줌
   const [isRegisterOpen, setRegisterOpen] = useState(false);
   // 응답일시는 상세 응답에 없어서 목록 값을 같이 넣는다
   const [detail, setDetail] = useState<(ProposalDetail & { respondedAt: string | null }) | null>(null);
@@ -96,11 +104,11 @@ function HqOrderProposalPage() {
         if (filter.status !== '전체' && p.status !== filter.status) return false;
         return true;
       })
-      .sort((a, b) => b.id - a.id);
-  }, [proposals, filter]);
+      .sort((a, b) => (sortType === 'asc' ? a.id - b.id : b.id - a.id));
+  }, [proposals, filter, sortType]);
 
-  const pageInfo = toPageInfo(filtered, page, size);
-  const rows = pageInfo.list;
+  const result = toPageResult(filtered, page, Number(size));
+  const rows = result.list;
 
   const search = () => {
     setFilter(draft);
@@ -111,9 +119,10 @@ function HqOrderProposalPage() {
     setFilter(EMPTY_FILTER);
     setPage(1);
   };
-  // 몇 개씩 보기를 바꾸면 1페이지부터 다시
-  const changeSize = (next: PageSize) => {
-    setSize(next);
+  // 정렬·몇 개씩 보기는 바꾸면 1페이지부터 다시 (ListHeader가 바뀐 select의 name, 값을 줌)
+  const changeListOption = (name: string, value: string) => {
+    if (name === 'sortType') setSortType(value);
+    if (name === 'size') setSize(value);
     setPage(1);
   };
 
@@ -142,147 +151,95 @@ function HqOrderProposalPage() {
       });
   };
 
+  const renderRow = (p: Proposal) => (
+    <tr key={p.id}>
+      <td>{result.startRow + rows.indexOf(p)}</td>
+      <td>{p.id}</td>
+      <td>{fmtDate(p.orderDate)}</td>
+      <td>{p.storeName}</td>
+      <td>{p.summary}</td>
+      <td className="price">{won(p.total)}</td>
+      <td>
+        <StatusBadge status={p.status} />
+      </td>
+      <td>{fmtDateTime(p.deadline)}</td>
+      <td>{fmtShortDateTime(p.respondedAt)}</td>
+      <td>
+        <button type="button" onClick={() => openDetail(p)}>
+          상세
+        </button>
+      </td>
+    </tr>
+  );
+
   return (
     <div className="op-page">
       <div className="op-title-row">
-        <h4>발주 제안 (본사)</h4>
-        <span className="op-role">본사</span>
+        <div className="op-title">
+          <h4>발주 제안 (본사)</h4>
+          <span className="op-role">본사</span>
+        </div>
+        <button type="button" className="op-btn op-btn--primary" onClick={() => setRegisterOpen(true)}>
+          발주 제안 등록
+        </button>
       </div>
 
       {toast && <div className="op-toast">{toast}</div>}
 
-      <div className="op-kpis">
+      {/* 상태별 건수 */}
+      <section className="summary">
         {STATUSES.map((s) => (
-          <div className="op-card op-kpi" key={s}>
-            <div className="op-kpi-label">{s}</div>
-            <div className="op-kpi-value">{counts[s]}건</div>
-          </div>
+          <SummaryCard key={s} title={s} value={counts[s]} unit="건" />
         ))}
-      </div>
+      </section>
 
-      <div className="op-card">
-        <div className="op-card-title">조회 조건</div>
-        <div className="op-fields">
-          <label className="op-field">
-            <span>검색 구분</span>
-            <select
-              className="op-control"
-              value={draft.searchType}
-              onChange={(e) => setDraft({ ...draft, searchType: e.target.value as SearchType })}
-            >
+      {/* 검색 조건 */}
+      <section className="box">
+        <SearchFilter onReset={reset} onSearch={search}>
+          <label>
+            검색 구분
+            <select value={draft.searchType} onChange={(e) => setDraft({ ...draft, searchType: e.target.value as SearchType })}>
               <option>전체</option>
               <option>제안번호</option>
               <option>지점명</option>
             </select>
           </label>
-          <label className="op-field">
-            <span>검색어</span>
+          <label>
+            검색어
             <input
-              className="op-control"
               placeholder="제안번호(숫자) 또는 지점명"
               value={draft.keyword}
               onChange={(e) => setDraft({ ...draft, keyword: e.target.value })}
               onKeyDown={(e) => e.key === 'Enter' && search()}
             />
           </label>
-          <label className="op-field">
-            <span>시작일 (발주일자 기준)</span>
-            <input type="date" className="op-control" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
+          <label className="period">
+            발주일자
+            <div>
+              <input type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
+              ~
+              <input type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
+            </div>
           </label>
-          <label className="op-field">
-            <span>종료일</span>
-            <input type="date" className="op-control" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
-          </label>
-          <label className="op-field">
-            <span>제안상태</span>
-            <select
-              className="op-control"
-              value={draft.status}
-              onChange={(e) => setDraft({ ...draft, status: e.target.value as Filter['status'] })}
-            >
+          <label>
+            제안상태
+            <select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as Filter['status'] })}>
               <option>전체</option>
               {STATUSES.map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>
           </label>
-        </div>
-        <div className="op-actions">
-          <button type="button" className="op-btn op-btn--primary" onClick={search}>
-            검색
-          </button>
-          <button type="button" className="op-btn op-btn--outline-secondary" onClick={reset}>
-            초기화
-          </button>
-        </div>
-      </div>
+        </SearchFilter>
+      </section>
 
-      <div className="op-card">
-        <div className="op-card-title op-list-toolbar">
-          <div className="op-list-heading">
-            <span>발주 제안 목록</span>
-            <span className="op-total-count">
-              총 <strong>{pageInfo.total}</strong>건
-            </span>
-          </div>
-          <div className="op-list-tools">
-            <PageSizeSelect value={size} onChange={changeSize} />
-            <button type="button" className="op-btn op-btn--primary" onClick={() => setRegisterOpen(true)}>
-              발주 제안 등록
-            </button>
-          </div>
-        </div>
-        <div className="op-table-wrap">
-          <table className="op-table">
-            <thead>
-              <tr>
-                <th>순번</th>
-                <th>제안번호</th>
-                <th>발주일자</th>
-                <th>직영점명</th>
-                <th>제안요약</th>
-                <th>총금액</th>
-                <th>상태</th>
-                <th>응답기한</th>
-                <th>응답일시</th>
-                <th>상세</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((p, i) => (
-                <tr key={p.id}>
-                  <td>{pageInfo.startRow + i}</td>
-                  <td>{p.id}</td>
-                  <td>{fmtDate(p.orderDate)}</td>
-                  <td>{p.storeName}</td>
-                  <td>{p.summary}</td>
-                  <td>{won(p.total)}</td>
-                  <td>
-                    <StatusBadge status={p.status} />
-                  </td>
-                  <td>{fmtDateTime(p.deadline)}</td>
-                  <td>{fmtShortDateTime(p.respondedAt)}</td>
-                  <td>
-                    <button type="button" className="op-btn op-btn--outline-primary" onClick={() => openDetail(p)}>
-                      상세
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {rows.length === 0 && (
-                <tr>
-                  <td colSpan={10} className="op-empty">
-                    {listMessage}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <Pagination page={pageInfo.pageNum} pageCount={pageInfo.pages} onChange={setPage} />
-        <ListFooter info={pageInfo} />
+      {/* 목록 */}
+      <section className="box list">
+        <ListHeader title="발주 제안 목록" total={result.total} sortType={sortType} size={size} onChange={changeListOption} />
+        <Table columns={HQ_COLUMNS} list={rows} message={rows.length === 0 ? listMessage : undefined} renderRow={renderRow} />
+        <Pagination result={result} onChange={setPage} />
         <p className="op-note">발주수량은 입고단위(박스·팩 등), 재고 차감은 재고 기준단위(개/g/ml)를 사용합니다.</p>
-      </div>
+      </section>
 
       {isRegisterOpen && <RegisterModal onClose={() => setRegisterOpen(false)} onRegistered={registered} />}
 

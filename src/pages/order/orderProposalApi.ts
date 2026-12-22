@@ -1,11 +1,11 @@
 // 발주 제안 API 호출. 서버 응답을 화면 타입(orderProposalData.ts)으로 바꿔서 돌려준다.
 import { isAxiosError } from 'axios';
 import api from '../../utils/api';
+import type { PageResult } from '../../types/common';
 import type {
   DraftItem,
   IngredientOption,
   LastWeekResult,
-  PageInfo,
   Proposal,
   ProposalDetail,
   ProposalStatus,
@@ -172,7 +172,7 @@ export const addProposal = (storeId: number, orderDate: string, proposalReason: 
   });
 
 // ---------- 직영점 ----------
-export const getStoreProposals = (filter: StoreFilter, page: number, size: number): Promise<PageInfo<Proposal>> =>
+export const getStoreProposals = (filter: StoreFilter, page: number, size: number): Promise<PageResult<Proposal>> =>
   api
     .get<ProposalPageDTO>('/api/v1/store/orderProposalList', {
       // 값이 없는 조건(undefined)은 보내지 않는다
@@ -191,7 +191,6 @@ export const getStoreProposals = (filter: StoreFilter, page: number, size: numbe
         list: data.items.map(toProposal),
         total: data.totalCount,
         pageNum: data.page,
-        pageSize: data.size,
         pages: data.totalPages,
         startRow: data.items.length ? offset + 1 : 0,
         endRow: offset + data.items.length,
