@@ -8,7 +8,7 @@ const STATUS_CLASS: Record<ProposalStatus, string> = {
   대기: 'pending',
   승인: 'approved',
   만료: 'expired',
-  거절: 'canceled',
+  취소: 'canceled',
 };
 
 export function StatusBadge({ status }: { status: ProposalStatus }) {
@@ -16,7 +16,7 @@ export function StatusBadge({ status }: { status: ProposalStatus }) {
 }
 
 export function ResultBadge({ result, unit }: { result: LastWeekResult; unit: string }) {
-  if (result.kind === '통폐기') return <span className="op-result op-result--waste">통폐기 {result.qty}{unit}</span>;
+  if (result.kind === '통폐기') return <span className="op-result op-result--waste">통폐기{result.qty ? ` ${result.qty}${unit}` : ''}</span>;
   if (result.kind === '품절') return <span className="op-result op-result--soldout">품절</span>;
   if (result.kind === '신규') return <span className="op-result op-result--new">신규</span>;
   return <span className="op-result">정상</span>;
@@ -92,7 +92,7 @@ export function ProposalItemsTable({ items }: { items: ProposalItem[] }) {
         </tr>
       </thead>
       {items.map((it) => (
-        <tbody key={it.ingredientId}>
+        <tbody key={it.name}>
           <tr className="op-items-main">
             <td>{it.name}</td>
             <td>{it.stock}</td>

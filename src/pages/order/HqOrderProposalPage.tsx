@@ -1,27 +1,31 @@
 // 본사 · 발주 제안 (목록 + 등록 모달 + 상세 조회 모달)
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import './orderProposal.css';
-import type { PageSize, Proposal, ProposalItem, ProposalStatus } from './orderProposalData.ts';
+import type { DraftItem, IngredientOption, PageSize, Proposal, ProposalDetail, ProposalStatus, Store } from './orderProposalData.ts';
 import {
-  INGREDIENTS,
-  INITIAL_PROPOSALS,
   STATUSES,
-  STORES,
   deadlineOf,
   fmtDate,
   fmtDateTime,
   fmtShortDateTime,
-  itemsSummary,
   itemsTotal,
-  lastWeekItems,
-  makeItem,
   nextDay,
-  nowText,
   PROPOSAL_REASON,
   toPageInfo,
   upcomingOrderDates,
   won,
 } from './orderProposalData.ts';
+import {
+  addProposal,
+  cancelProposal,
+  errorMessage,
+  getHqProposal,
+  getHqProposals,
+  getIngredients,
+  getItem,
+  getLastWeekItems,
+  getMyStores,
+} from './orderProposalApi.ts';
 import { InfoGrid, ListFooter, Modal, PageSizeSelect, Pagination, ProposalItemsTable, ResultBadge, StatusBadge } from './components/OrderProposalParts.tsx';
 
 type SearchType = '전체' | '제안번호' | '지점명';
@@ -35,13 +39,15 @@ interface Filter {
 const EMPTY_FILTER: Filter = { searchType: '전체', keyword: '', from: '', to: '', status: '전체' };
 
 function HqOrderProposalPage() {
-  const [proposals, setProposals] = useState<Proposal[]>(INITIAL_PROPOSALS);
+  const [proposals, setProposals] = useState<Proposal[]>([]); // 담당 직영점의 제안 전체
+  const [listMessage, setListMessage] = useState('불러오는 중입니다.'); // 표시할 제안이 없을 때 문구
   const [draft, setDraft] = useState<Filter>(EMPTY_FILTER); // 입력 중인 조건
   const [filter, setFilter] = useState<Filter>(EMPTY_FILTER); // 검색 버튼으로 적용된 조건
-  const [page, setPage] = useState(1); // 백엔드 @RequestParam page
-  const [size, setSize] = useState<PageSize>(5); // 백엔드 @RequestParam size (기본 5)
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState<PageSize>(5);
   const [isRegisterOpen, setRegisterOpen] = useState(false);
-  const [detailId, setDetailId] = useState<number | null>(null);
+  // 응답일시는 상세 응답에 없어서 목록 값을 같이 넣는다
+  const [detail, setDetail] = useState<(ProposalDetail & { respondedAt: string | null }) | null>(null);
   const [toast, setToast] = useState('');
 
   useEffect(() => {
@@ -50,9 +56,26 @@ function HqOrderProposalPage() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // 목록 조회 (처음, 등록·취소 후)
+  const load = () => {
+    getHqProposals()
+      .then((list) => {
+        setProposals(list);
+        setListMessage('조건에 맞는 발주 제안이 없습니다.');
+      })
+      .catch(() => {
+        setProposals([]);
+        setListMessage('목록을 불러오는 중 오류가 발생했습니다.');
+      });
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
   // 상태별 건수 (상단 카드)
   const counts = useMemo(() => {
-    const c: Record<ProposalStatus, number> = { 대기: 0, 승인: 0, 만료: 0, 거절: 0 };
+    const c: Record<ProposalStatus, number> = { 대기: 0, 승인: 0, 만료: 0, 취소: 0 };
     proposals.forEach((p) => (c[p.status] += 1));
     return c;
   }, [proposals]);
@@ -76,10 +99,8 @@ function HqOrderProposalPage() {
       .sort((a, b) => b.id - a.id);
   }, [proposals, filter]);
 
-  // 서버 연동 시: axios.get('/api/v1/hq/orderProposals', { params: { ...filter, page, size } }) 응답을 그대로 사용
   const pageInfo = toPageInfo(filtered, page, size);
   const rows = pageInfo.list;
-  const detail = proposals.find((p) => p.id === detailId) ?? null;
 
   const search = () => {
     setFilter(draft);
@@ -96,20 +117,29 @@ function HqOrderProposalPage() {
     setPage(1);
   };
 
-  const register = (p: Omit<Proposal, 'id'>) => {
-    setProposals((list) => {
-      const id = Math.max(0, ...list.map((x) => x.id)) + 1;
-      return [{ ...p, id }, ...list];
-    });
+  const openDetail = (p: Proposal) => {
+    getHqProposal(p.id)
+      .then((info) => setDetail({ ...info, respondedAt: p.respondedAt }))
+      .catch((error) => alert(errorMessage(error, '발주 제안 상세를 불러오지 못했습니다.')));
+  };
+
+  const registered = (storeName: string) => {
     setRegisterOpen(false);
     setPage(1);
-    setToast(`${p.storeName}에 발주 제안을 보냈습니다.`);
+    setToast(`${storeName}에 발주 제안을 보냈습니다.`);
+    load();
   };
 
   const cancel = (id: number) => {
-    setProposals((list) => list.map((p) => (p.id === id && p.status === '대기' ? { ...p, status: '거절' } : p)));
-    setDetailId(null);
-    setToast('발주 제안을 거절했습니다.');
+    if (!confirm('해당 발주 제안을 취소하시겠습니까?')) return;
+
+    cancelProposal(id)
+      .then(() => setToast('발주 제안을 취소했습니다.'))
+      .catch((error) => alert(errorMessage(error, '발주 제안 취소에 실패했습니다.')))
+      .finally(() => {
+        setDetail(null);
+        load();
+      });
   };
 
   return (
@@ -225,15 +255,15 @@ function HqOrderProposalPage() {
                   <td>{p.id}</td>
                   <td>{fmtDate(p.orderDate)}</td>
                   <td>{p.storeName}</td>
-                  <td>{itemsSummary(p.items)}</td>
-                  <td>{won(itemsTotal(p.items))}</td>
+                  <td>{p.summary}</td>
+                  <td>{won(p.total)}</td>
                   <td>
                     <StatusBadge status={p.status} />
                   </td>
-                  <td>{fmtDateTime(deadlineOf(p.orderDate))}</td>
+                  <td>{fmtDateTime(p.deadline)}</td>
                   <td>{fmtShortDateTime(p.respondedAt)}</td>
                   <td>
-                    <button type="button" className="op-btn op-btn--outline-primary" onClick={() => setDetailId(p.id)}>
+                    <button type="button" className="op-btn op-btn--outline-primary" onClick={() => openDetail(p)}>
                       상세
                     </button>
                   </td>
@@ -242,7 +272,7 @@ function HqOrderProposalPage() {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={10} className="op-empty">
-                    조건에 맞는 발주 제안이 없습니다.
+                    {listMessage}
                   </td>
                 </tr>
               )}
@@ -254,13 +284,13 @@ function HqOrderProposalPage() {
         <p className="op-note">발주수량은 입고단위(박스·팩 등), 재고 차감은 재고 기준단위(개/g/ml)를 사용합니다.</p>
       </div>
 
-      {isRegisterOpen && <RegisterModal proposals={proposals} onClose={() => setRegisterOpen(false)} onSubmit={register} />}
+      {isRegisterOpen && <RegisterModal onClose={() => setRegisterOpen(false)} onRegistered={registered} />}
 
       {detail && (
         <Modal
           title="발주 제안 상세 조회 (본사)"
           size="xl"
-          onClose={() => setDetailId(null)}
+          onClose={() => setDetail(null)}
           footer={
             <>
               <span className="op-hint">대기 중인 제안만 취소할 수 있습니다.</span>
@@ -270,7 +300,7 @@ function HqOrderProposalPage() {
                   제안 취소
                 </button>
               )}
-              <button type="button" className="op-btn op-btn--outline-secondary" onClick={() => setDetailId(null)}>
+              <button type="button" className="op-btn op-btn--outline-secondary" onClick={() => setDetail(null)}>
                 닫기
               </button>
             </>
@@ -284,14 +314,14 @@ function HqOrderProposalPage() {
                 [
                   ['제안번호', detail.id],
                   ['발주일자', fmtDate(detail.orderDate)],
-                  ['입고예정일', fmtDate(nextDay(detail.orderDate))],
+                  ['입고예정일', fmtDate(detail.storeDate)],
                   ['상태', <StatusBadge status={detail.status} />],
                 ],
                 [
                   ['제안일시', fmtDateTime(detail.proposedAt)],
-                  ['응답기한', fmtDateTime(deadlineOf(detail.orderDate))],
+                  ['응답기한', fmtDateTime(detail.deadline)],
                   ['담당자', detail.manager],
-                  ['총 금액', won(itemsTotal(detail.items))],
+                  ['총 금액', won(detail.total)],
                 ],
                 [
                   ['응답일시', detail.respondedAt ? fmtDateTime(detail.respondedAt) : '-'],
@@ -314,57 +344,87 @@ function HqOrderProposalPage() {
 
 // ---------- 발주 제안 등록 (모달) ----------
 interface RegisterModalProps {
-  proposals: Proposal[];
   onClose: () => void;
-  onSubmit: (p: Omit<Proposal, 'id'>) => void;
+  onRegistered: (storeName: string) => void;
 }
 
-function RegisterModal({ proposals, onClose, onSubmit }: RegisterModalProps) {
+function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
   const orderDates = useMemo(() => upcomingOrderDates(), []);
+  const [stores, setStores] = useState<Store[]>([]);
+  const [ingredients, setIngredients] = useState<IngredientOption[]>([]);
   const [storeId, setStoreId] = useState(0);
   const [orderDate, setOrderDate] = useState(orderDates[0]);
-  const [items, setItems] = useState<ProposalItem[]>([]);
+  const [items, setItems] = useState<DraftItem[]>([]);
   const [error, setError] = useState('');
+  const [isBusy, setBusy] = useState(false); // 품목 조회 중이거나 등록 중
+  const requestNo = useRef(0); // 직영점·발주일을 연달아 바꾸면 마지막 응답만 쓰기 위함
 
   const usedIds = items.map((i) => i.ingredientId);
   const total = itemsTotal(items);
 
-  // 직영점을 고르면 지난주 같은 요일 발주로 품목을 채움
-  const changeStore = (id: number) => {
-    setStoreId(id);
-    setItems(id ? lastWeekItems(id) : []);
+  // 직영점, 식재료 선택 목록
+  useEffect(() => {
+    Promise.all([getMyStores(), getIngredients()])
+      .then(([storeList, ingredientList]) => {
+        setStores(storeList);
+        setIngredients(ingredientList);
+      })
+      .catch((e) => setError(errorMessage(e, '직영점·식재료 목록을 불러오지 못했습니다.')));
+  }, []);
+
+  // 직영점이나 발주일을 고르면 지난주 같은 요일 발주로 품목을 채움
+  const fillItems = (nextStoreId: number, nextOrderDate: string) => {
+    const no = ++requestNo.current;
+    setStoreId(nextStoreId);
+    setOrderDate(nextOrderDate);
+    setItems([]);
     setError('');
+    if (!nextStoreId) return setBusy(false);
+
+    setBusy(true);
+    getLastWeekItems(nextStoreId, nextOrderDate)
+      .then((list) => no === requestNo.current && setItems(list))
+      .catch((e) => no === requestNo.current && setError(errorMessage(e, '지난주 발주를 불러오지 못했습니다.')))
+      .finally(() => no === requestNo.current && setBusy(false));
+  };
+
+  // 식재료 하나의 현재 수량·지난주 결과·단가를 조회해서 넣음
+  const loadItem = (ingredientId: number, apply: (list: DraftItem[], item: DraftItem) => DraftItem[]) => {
+    const no = ++requestNo.current;
+    setError('');
+    setBusy(true);
+    getItem(storeId, orderDate, ingredientId)
+      .then((item) => no === requestNo.current && setItems((list) => apply(list, item)))
+      .catch((e) => no === requestNo.current && setError(errorMessage(e, '품목 정보를 불러오지 못했습니다.')))
+      .finally(() => no === requestNo.current && setBusy(false));
   };
   const changeIngredient = (index: number, ingredientId: number) => {
-    setItems((list) => list.map((it, i) => (i === index ? makeItem(storeId, ingredientId) : it)));
+    loadItem(ingredientId, (list, item) => list.map((it, i) => (i === index ? item : it)));
   };
   const changeQty = (index: number, qty: number) => {
     setItems((list) => list.map((it, i) => (i === index ? { ...it, qty: Math.max(0, qty) } : it)));
   };
   const addItem = () => {
-    const next = INGREDIENTS.find((ing) => !usedIds.includes(ing.id));
-    if (next && storeId) setItems((list) => [...list, makeItem(storeId, next.id)]);
+    const next = ingredients.find((ing) => !usedIds.includes(ing.id));
+    if (next && storeId) loadItem(next.id, (list, item) => [...list, item]);
   };
   const removeItem = (index: number) => setItems((list) => list.filter((_, i) => i !== index));
 
+  // 같은 발주일의 대기 제안 중복 여부는 서버가 검사
   const submit = () => {
-    const store = STORES.find((s) => s.id === storeId);
+    const store = stores.find((s) => s.id === storeId);
     if (!store) return setError('직영점을 선택하세요.');
     if (items.length === 0) return setError('제안 품목을 하나 이상 넣으세요.');
-    if (items.some((i) => i.qty < 1)) return setError('제안 수량은 1 이상이어야 합니다.');
-    const dup = proposals.some((p) => p.storeId === storeId && p.orderDate === orderDate && p.status === '대기');
-    if (dup) return setError(`${store.name}에 ${fmtDate(orderDate)} 대기 중인 제안이 이미 있습니다.`);
-    onSubmit({
-      proposalReason: PROPOSAL_REASON, // 제안 사유는 입력받지 않고 고정값
-      storeId,
-      storeName: store.name,
-      orderDate,
-      proposedAt: nowText(),
-      manager: '김본사',
-      status: '대기',
-      respondedAt: null,
-      items,
-    });
+    if (items.some((i) => !Number.isInteger(i.qty) || i.qty < 1)) return setError('제안 수량은 1 이상의 정수여야 합니다.');
+
+    setError('');
+    setBusy(true);
+    addProposal(storeId, orderDate, PROPOSAL_REASON, items) // 제안 사유는 입력받지 않고 고정값
+      .then(() => onRegistered(store.name))
+      .catch((e) => {
+        setError(errorMessage(e, '발주 제안 등록에 실패했습니다.'));
+        setBusy(false);
+      });
   };
 
   return (
@@ -387,9 +447,9 @@ function RegisterModal({ proposals, onClose, onSubmit }: RegisterModalProps) {
         <div className="op-fields">
           <label className="op-field">
             <span>직영점</span>
-            <select className="op-control" value={storeId} onChange={(e) => changeStore(Number(e.target.value))}>
+            <select className="op-control" value={storeId} onChange={(e) => fillItems(Number(e.target.value), orderDate)}>
               <option value={0}>직영점 선택</option>
-              {STORES.map((s) => (
+              {stores.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
@@ -398,7 +458,7 @@ function RegisterModal({ proposals, onClose, onSubmit }: RegisterModalProps) {
           </label>
           <label className="op-field">
             <span>발주일 (월·수·금)</span>
-            <select className="op-control" value={orderDate} onChange={(e) => setOrderDate(e.target.value)}>
+            <select className="op-control" value={orderDate} onChange={(e) => fillItems(storeId, e.target.value)}>
               {orderDates.map((d) => (
                 <option key={d} value={d}>
                   {fmtDate(d)}
@@ -440,8 +500,13 @@ function RegisterModal({ proposals, onClose, onSubmit }: RegisterModalProps) {
               {items.map((it, i) => (
                 <tr key={`${it.ingredientId}-${i}`}>
                   <td>
-                    <select className="op-control" value={it.ingredientId} onChange={(e) => changeIngredient(i, Number(e.target.value))}>
-                      {INGREDIENTS.map((ing) => (
+                    <select
+                      className="op-control"
+                      value={it.ingredientId}
+                      disabled={isBusy}
+                      onChange={(e) => changeIngredient(i, Number(e.target.value))}
+                    >
+                      {ingredients.map((ing) => (
                         <option key={ing.id} value={ing.id} disabled={ing.id !== it.ingredientId && usedIds.includes(ing.id)}>
                           {ing.name}
                         </option>
@@ -468,7 +533,7 @@ function RegisterModal({ proposals, onClose, onSubmit }: RegisterModalProps) {
                   <td>{won(it.price)}</td>
                   <td className="op-strong">{won(it.qty * it.price)}</td>
                   <td>
-                    <button type="button" className="op-btn op-btn--outline-danger" onClick={() => removeItem(i)}>
+                    <button type="button" className="op-btn op-btn--outline-danger" disabled={isBusy} onClick={() => removeItem(i)}>
                       삭제
                     </button>
                   </td>
@@ -477,7 +542,11 @@ function RegisterModal({ proposals, onClose, onSubmit }: RegisterModalProps) {
               {items.length === 0 && (
                 <tr>
                   <td colSpan={8} className="op-empty">
-                    직영점을 선택하면 지난주 같은 요일 발주 품목을 불러옵니다.
+                    {!storeId
+                      ? '직영점을 선택하면 지난주 같은 요일 발주 품목을 불러옵니다.'
+                      : isBusy
+                        ? '불러오는 중입니다.'
+                        : '지난주 같은 요일 발주가 없습니다. 품목을 직접 추가하세요.'}
                   </td>
                 </tr>
               )}
@@ -488,7 +557,7 @@ function RegisterModal({ proposals, onClose, onSubmit }: RegisterModalProps) {
           type="button"
           className="op-btn op-btn--outline-primary op-add"
           onClick={addItem}
-          disabled={!storeId || usedIds.length >= INGREDIENTS.length}
+          disabled={!storeId || isBusy || usedIds.length >= ingredients.length}
         >
           + 품목 추가
         </button>
@@ -501,7 +570,7 @@ function RegisterModal({ proposals, onClose, onSubmit }: RegisterModalProps) {
         <span>
           총 금액: <b className="op-total">{won(total)}</b>
         </span>
-        <button type="button" className="op-btn op-btn--primary" onClick={submit}>
+        <button type="button" className="op-btn op-btn--primary" disabled={isBusy} onClick={submit}>
           발주 제안 요청
         </button>
       </div>

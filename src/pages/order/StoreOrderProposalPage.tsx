@@ -1,40 +1,23 @@
 // 직영점 · 발주 제안 확인 (태블릿 가로 1180 기준) — 목록 + 상세(승인) 모달
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import './orderProposal.css';
-import type { PageSize, Proposal, ProposalStatus } from './orderProposalData';
-import {
-  INITIAL_PROPOSALS,
-  STATUSES,
-  deadlineOf,
-  fmtDate,
-  fmtDateTime,
-  fmtShortDateTime,
-  itemsSummary,
-  itemsTotal,
-  nextDay,
-  nowText,
-  toPageInfo,
-  won,
-} from './orderProposalData';
+import type { PageInfo, PageSize, Proposal, ProposalDetail, StoreFilter } from './orderProposalData';
+import { STATUSES, fmtDate, fmtDateTime, fmtShortDateTime, nowText, toPageInfo, won } from './orderProposalData';
+import { approveProposal, errorMessage, getPendingCount, getStoreProposal, getStoreProposals } from './orderProposalApi';
 import { InfoGrid, ListFooter, Modal, PageSizeSelect, Pagination, ProposalItemsTable, StatusBadge } from './components/OrderProposalParts';
 
-const MY_STORE_ID = 1; // 로그인한 직영점 (수원직영점)
-
-interface Filter {
-  from: string;
-  to: string;
-  status: '전체' | ProposalStatus;
-  proposalId: string; // 제안번호 입력값 (숫자)
-}
-const EMPTY_FILTER: Filter = { from: '', to: '', status: '전체', proposalId: '' };
+const EMPTY_FILTER: StoreFilter = { from: '', to: '', status: '전체', proposalId: '' };
 
 function StoreOrderProposalPage() {
-  const [proposals, setProposals] = useState<Proposal[]>(() => INITIAL_PROPOSALS.filter((p) => p.storeId === MY_STORE_ID));
-  const [draft, setDraft] = useState<Filter>(EMPTY_FILTER);
-  const [filter, setFilter] = useState<Filter>(EMPTY_FILTER);
+  const [pageInfo, setPageInfo] = useState<PageInfo<Proposal>>(() => toPageInfo<Proposal>([], 1, 5));
+  const [listMessage, setListMessage] = useState('불러오는 중입니다.'); // 표시할 제안이 없을 때 문구
+  const [pendingCount, setPendingCount] = useState(0); // 응답 대기 건수
+  const [reloadKey, setReloadKey] = useState(0); // 승인 후 다시 조회
+  const [draft, setDraft] = useState<StoreFilter>(EMPTY_FILTER);
+  const [filter, setFilter] = useState<StoreFilter>(EMPTY_FILTER);
   const [page, setPage] = useState(1); // 백엔드 @RequestParam page
   const [size, setSize] = useState<PageSize>(5); // 백엔드 @RequestParam size (기본 5)
-  const [detailId, setDetailId] = useState<number | null>(null);
+  const [detail, setDetail] = useState<ProposalDetail | null>(null);
   const [toast, setToast] = useState('');
 
   useEffect(() => {
@@ -43,25 +26,34 @@ function StoreOrderProposalPage() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const pendingCount = proposals.filter((p) => p.status === '대기').length;
+  // 목록 조회 (조건, 페이지, 표시 개수가 바뀌거나 승인한 뒤)
+  useEffect(() => {
+    let ignore = false; // 연달아 바꾸면 마지막 응답만 사용
+    getStoreProposals(filter, page, size)
+      .then((info) => {
+        if (ignore) return;
+        setPageInfo(info);
+        setListMessage('조건에 맞는 발주 제안이 없습니다.');
+      })
+      .catch(() => {
+        if (ignore) return;
+        setPageInfo(toPageInfo<Proposal>([], 1, size));
+        setListMessage('목록을 불러오는 중 오류가 발생했습니다.');
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [filter, page, size, reloadKey]);
 
-  const filtered = useMemo(
-    () =>
-      proposals
-        .filter((p) => {
-          if (filter.from && p.orderDate < filter.from) return false;
-          if (filter.to && p.orderDate > filter.to) return false;
-          if (filter.status !== '전체' && p.status !== filter.status) return false;
-          if (filter.proposalId.trim() && String(p.id) !== filter.proposalId.trim()) return false; // 정확히 일치
-          return true;
-        })
-        .sort((a, b) => b.id - a.id),
-    [proposals, filter],
-  );
-  // 서버 연동 시: axios.get('/api/v1/store/orderProposals', { params: { ...filter, page, size } }) 응답을 그대로 사용
-  const pageInfo = toPageInfo(filtered, page, size);
+  useEffect(() => {
+    getPendingCount()
+      .then(setPendingCount)
+      .catch((error) => console.error('응답 대기 건수 조회 실패:', error));
+  }, [reloadKey]);
+
   const rows = pageInfo.list;
-  const detail = proposals.find((p) => p.id === detailId) ?? null;
+  // 응답기한이 지난 제안은 자동 만료 전이라도 승인할 수 없음
+  const canApprove = detail !== null && detail.status === '대기' && detail.deadline > nowText();
 
   const search = () => {
     setFilter(draft);
@@ -78,11 +70,23 @@ function StoreOrderProposalPage() {
     setPage(1);
   };
 
+  const openDetail = (id: number) => {
+    getStoreProposal(id)
+      .then(setDetail)
+      .catch((error) => alert(errorMessage(error, '발주 제안 상세를 불러오지 못했습니다.')));
+  };
+
   // 승인: 제안 수량 그대로 발주 요청 등록 (응답기한 검사·발주 등록은 서버에서 한 트랜잭션으로)
   const approve = (id: number) => {
-    setProposals((list) => list.map((p) => (p.id === id && p.status === '대기' ? { ...p, status: '승인', respondedAt: nowText() } : p)));
-    setDetailId(null);
-    setToast('승인했습니다. 발주 요청이 등록되었습니다.');
+    if (!confirm('해당 발주 제안을 승인하시겠습니까? 제안 수량 그대로 발주가 등록됩니다.')) return;
+
+    approveProposal(id)
+      .then(() => setToast('승인했습니다. 발주 요청이 등록되었습니다.'))
+      .catch((error) => alert(errorMessage(error, '발주 제안 승인에 실패했습니다.')))
+      .finally(() => {
+        setDetail(null);
+        setReloadKey((key) => key + 1);
+      });
   };
 
   return (
@@ -110,7 +114,7 @@ function StoreOrderProposalPage() {
             <select
               className="op-control"
               value={draft.status}
-              onChange={(e) => setDraft({ ...draft, status: e.target.value as Filter['status'] })}
+              onChange={(e) => setDraft({ ...draft, status: e.target.value as StoreFilter['status'] })}
             >
               <option>전체</option>
               {STATUSES.map((s) => (
@@ -177,15 +181,15 @@ function StoreOrderProposalPage() {
                 <tr key={p.id}>
                   <td>{p.id}</td>
                   <td>{fmtDate(p.orderDate)}</td>
-                  <td>{itemsSummary(p.items)}</td>
-                  <td>{won(itemsTotal(p.items))}</td>
+                  <td>{p.summary}</td>
+                  <td>{won(p.total)}</td>
                   <td>
                     <StatusBadge status={p.status} />
                   </td>
-                  <td>{fmtDateTime(deadlineOf(p.orderDate))}</td>
+                  <td>{fmtDateTime(p.deadline)}</td>
                   <td>{fmtShortDateTime(p.respondedAt)}</td>
                   <td>
-                    <button type="button" className="op-btn op-btn--outline-primary" onClick={() => setDetailId(p.id)}>
+                    <button type="button" className="op-btn op-btn--outline-primary" onClick={() => openDetail(p.id)}>
                       상세
                     </button>
                   </td>
@@ -194,7 +198,7 @@ function StoreOrderProposalPage() {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={8} className="op-empty">
-                    조건에 맞는 발주 제안이 없습니다.
+                    {listMessage}
                   </td>
                 </tr>
               )}
@@ -209,15 +213,16 @@ function StoreOrderProposalPage() {
         <Modal
           title="발주 제안 상세 (직영점)"
           size="lg"
-          onClose={() => setDetailId(null)}
+          onClose={() => setDetail(null)}
           footer={
             <>
-              {detail.status === '대기' && <span className="op-hint">승인하면 제안 수량 그대로 발주 요청이 등록됩니다.</span>}
+              {canApprove && <span className="op-hint">승인하면 제안 수량 그대로 발주 요청이 등록됩니다.</span>}
+              {detail.status === '대기' && !canApprove && <span className="op-hint">응답기한이 지나 승인할 수 없습니다.</span>}
               <span className="op-spacer" />
-              <button type="button" className="op-btn op-btn--md op-btn--outline-secondary" onClick={() => setDetailId(null)}>
+              <button type="button" className="op-btn op-btn--md op-btn--outline-secondary" onClick={() => setDetail(null)}>
                 닫기
               </button>
-              {detail.status === '대기' && (
+              {canApprove && (
                 <button type="button" className="op-btn op-btn--md op-btn--primary" onClick={() => approve(detail.id)}>
                   승인
                 </button>
@@ -232,14 +237,14 @@ function StoreOrderProposalPage() {
                 [
                   ['제안번호', detail.id],
                   ['발주일자', fmtDate(detail.orderDate)],
-                  ['입고예정일', fmtDate(nextDay(detail.orderDate))],
+                  ['입고예정일', fmtDate(detail.storeDate)],
                   ['상태', <StatusBadge status={detail.status} />],
                 ],
                 [
                   ['제안일시', fmtDateTime(detail.proposedAt)],
                   ['담당자', detail.manager],
                   null,
-                  ['총 금액', won(itemsTotal(detail.items))],
+                  ['총 금액', won(detail.total)],
                 ],
               ]}
             />
