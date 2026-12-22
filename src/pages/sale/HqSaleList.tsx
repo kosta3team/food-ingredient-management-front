@@ -6,6 +6,8 @@ import type { PageResult } from "../../types/common";
 import Pagination from "../../components/Pagination";
 import SummaryCard from "../../components/SummaryCard";
 import SearchFilter from "../../components/SearchFilter";
+import ListTitle from "../../components/ListTitle";
+import TextFilter from "../../components/TextFilter";
 import Table from "../../components/Table";
 import PeriodFilter from "./components/PeriodFilter";
 import SaleDetailModal from "./SaleDetailModal";
@@ -98,10 +100,8 @@ export default function HqSaleList() {
             {/* 검색 조건 */}
             <section className="box">
                 <SearchFilter onReset={() => setFilter(INITIAL_FILTER)} onSearch={searchFirstPage}>
-                    <label>
-                        직영점
-                        <input name="storeName" value={filter.storeName} onChange={e => change(e.target.name, e.target.value)} placeholder="직영점명을 입력하세요" />
-                    </label>
+                    <TextFilter label="직영점" name="storeName" value={filter.storeName}
+                        placeholder="직영점명을 입력하세요" onChange={change} />
 
                     <PeriodFilter label="판매일" startDate={filter.startDate} endDate={filter.endDate} onChange={change} />
                 </SearchFilter>
@@ -109,12 +109,7 @@ export default function HqSaleList() {
 
             {/* 목록 */}
             <section className="box list">
-                <div className="list-header">
-                    <div>
-                        <h2>전체 판매 목록</h2>
-                        <span>총 <strong>{formatNumber(result?.total)}</strong>건</span>
-                    </div>
-                </div>
+                <ListTitle title="전체 판매 목록" total={result?.total} />
 
                 <Table columns={HQ_COLUMNS} list={error ? [] : list} message={message} renderRow={renderRow} />
                 <Pagination result={result} onChange={page => search(page)} />
