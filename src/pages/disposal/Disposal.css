@@ -242,7 +242,7 @@
 }
 
 .list-table .price {
-    text-align: right;
+    text-align: left; /* 헤더(th)와 같은 왼쪽 정렬 */
     font-weight: 700;
     color: #263b60;
 }
