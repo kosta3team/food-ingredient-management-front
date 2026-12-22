@@ -6,6 +6,7 @@ import type { Disposal, PageResult } from "../../utils/types";
 import Pagination from "../../components/Pagination";
 import DisposalModal from "./DisposalModal";
 import "./Disposal.css";
+import SummaryCard from "./components/SummaryCard";
 
 // 검색 조건 기본값 (name 속성과 서버 파라미터 이름이 같다)
 const INITIAL_FILTER = {
@@ -81,7 +82,7 @@ export default function StoreDisposal() {
 
             {/* 상단 요약 */}
             <section className="summary">
-                <div className="pending">확인 필요한 폐기 건수 <strong>{formatNumber(needToUpdateCount)}건</strong></div>
+                <SummaryCard title="확인 필요한 폐기 건수" value={needToUpdateCount} unit="건" />
             </section>
 
             {/* 검색 조건 */}

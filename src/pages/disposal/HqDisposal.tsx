@@ -6,6 +6,7 @@ import type { Disposal, PageResult } from "../../utils/types";
 import Pagination from "../../components/Pagination";
 import DisposalModal from "./DisposalModal";
 import "./Disposal.css";
+import SummaryCard from "./components/SummaryCard";
 
 // 검색 조건 기본값 (name 속성과 서버 파라미터 이름이 같다)
 const INITIAL_FILTER = {
@@ -91,12 +92,11 @@ export default function HqDisposal() {
 
     return (
         <div className="disposal-page">
-
             {/* 상단 요약 */}
             <section className="summary">
-                <div className="pending">대기 <strong>{formatNumber(summary?.pendingDisposalCount)}건</strong></div>
-                <div>금일 폐기건수 <strong>{formatNumber(summary?.todayDisposalCount)}건</strong></div>
-                <div>금일 총폐기 금액 <strong>{formatNumber(summary?.todayDisposalPrice)}원</strong></div>
+                <SummaryCard title="대기" value={summary?.pendingDisposalCount} unit="건" />
+                <SummaryCard title="금일 폐기건수" value={summary?.todayDisposalCount} unit="건" />
+                <SummaryCard title="금일 총폐기 금액" value={summary?.todayDisposalPrice} unit="원" />
             </section>
 
             {/* 검색 조건 */}
