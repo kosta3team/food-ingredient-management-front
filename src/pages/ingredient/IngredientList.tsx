@@ -1,9 +1,12 @@
 // 식재료 목록 (기존 ingredientList.html + ingredientList.js)
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useState } from "react";
 import api from "../../utils/api";
 import { formatNumber } from "../../utils/format";
 import type { PageResult } from "../../types/common";
 import Pagination from "../../components/Pagination";
+import SearchFilter from "../../components/SearchFilter";
+import ListTitle from "../../components/ListTitle";
+import TextFilter from "../../components/TextFilter";
 import type { Ingredient, IngredientDetail } from "./ingredientTypes";
 import IngredientDetailModal from "./IngredientDetailModal";
 import IngredientFormModal from "./IngredientFormModal";
@@ -13,8 +16,6 @@ import "../disposal/Disposal.css"; // 목록 화면 공통 모양을 임시로 �
 const INITIAL_FILTER = {
     ingredientName: "",
 };
-
-type InputEvent = ChangeEvent<HTMLInputElement>;
 
 export default function IngredientList() {
     const [filter, setFilter] = useState(INITIAL_FILTER);
@@ -30,7 +31,7 @@ export default function IngredientList() {
             .then(response => {
                 setResult(response.data);
                 setError(false);
-                                setSelected([]);
+                setSelected([]);
             })
             .catch(() => setError(true));
     };
@@ -41,16 +42,16 @@ export default function IngredientList() {
     }, []);
 
     // 입력값 변경
-    const change = (e: InputEvent) => {
-        setFilter({ ...filter, [e.target.name]: e.target.value });
+    const change = (name: string, value: string) => {
+        setFilter({ ...filter, [name]: value });
     };
 
     const list = result?.list ?? [];
     const message = error ? "식재료 목록을 불러오지 못했습니다."
         : result && list.length === 0 ? "조회된 식재료가 없습니다."
         : null;
-    
-        // 체크 / 전체 체크
+
+    // 체크 / 전체 체크
     const toggle = (id: number) => {
         setSelected(selected.includes(id) ? selected.filter(item => item !== id) : [...selected, id]);
     };
@@ -80,36 +81,24 @@ export default function IngredientList() {
 
             {/* 검색 조건 */}
             <section className="box">
-                <div className="filters">
-                    <label>
-                        식재료명
-                        <input name="ingredientName" value={filter.ingredientName} onChange={change} placeholder="식재료명을 입력하세요" />
-                    </label>
-
-                    <div className="actions">
-                        <button onClick={() => setFilter(INITIAL_FILTER)}>초기화</button>
-                        <button className="primary" onClick={() => search(1)}>검색</button>
-                    </div>
-                </div>
+                <SearchFilter onReset={() => setFilter(INITIAL_FILTER)} onSearch={() => search(1)}>
+                    <TextFilter label="식재료명" name="ingredientName" value={filter.ingredientName}
+                        placeholder="식재료명을 입력하세요" onChange={change} />
+                </SearchFilter>
             </section>
 
             {/* 목록 */}
             <section className="box list">
-                <div className="list-header">
-                    <div>
-                        <h2>식재료 목록</h2>
-                        <span>총 <strong>{formatNumber(result?.total)}</strong>건</span>
-                    </div>
-                </div>
+                <ListTitle title="식재료 목록" total={result?.total} />
 
                 <div className="list-table">
                     <table>
                         <thead>
                             <tr>
                                 <th>
-                                <input type="checkbox" aria-label="현재 목록 전체 선택"
-                                       checked={list.length > 0 && selected.length === list.length}
-                                       onChange={e => toggleAll(e.target.checked)} />
+                                    <input type="checkbox" aria-label="현재 목록 전체 선택"
+                                           checked={list.length > 0 && selected.length === list.length}
+                                           onChange={e => toggleAll(e.target.checked)} />
                                 </th>
                                 <th>분류</th>
                                 <th>보관유형</th>
@@ -145,7 +134,7 @@ export default function IngredientList() {
                 </div>
 
                 <Pagination result={result} onChange={page => search(page)} />
-                     <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
+                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
                     <button onClick={deleteSelected}>선택항목 삭제</button>
                     <button onClick={() => setForm({ ingredient: null })}>식재료 등록</button>
                 </div>
@@ -162,7 +151,7 @@ export default function IngredientList() {
                 />
             )}
 
-                {form && (
+            {form && (
                 <IngredientFormModal
                     ingredient={form.ingredient}
                     onClose={changed => {
