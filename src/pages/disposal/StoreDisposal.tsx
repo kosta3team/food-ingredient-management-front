@@ -7,6 +7,8 @@ import Pagination from "../../components/Pagination";
 import DisposalModal from "./DisposalModal";
 import "./Disposal.css";
 import SummaryCard from "./components/SummaryCard";
+import TableHead from "./components/TableHead";
+import TableBody from "./components/TableBody";
 
 // 검색 조건 기본값 (name 속성과 서버 파라미터 이름이 같다)
 const INITIAL_FILTER = {
@@ -18,6 +20,8 @@ const INITIAL_FILTER = {
     sortType: "desc",
     size: "5",
 };
+
+const STORE_COLUMNS = ["요청일시", "식재료명", "폐기수량", "폐기비용", "폐기 유형", "처리 방식", "처리상태", "처리일시", "상세"];
 
 type InputEvent = ChangeEvent<HTMLInputElement | HTMLSelectElement>;
 
@@ -75,8 +79,24 @@ export default function StoreDisposal() {
     const list = result?.list ?? [];
     const message = error ? "목록을 불러오는 중 오류가 발생했습니다."
         : result && list.length === 0 ? "조회된 폐기 내역이 없습니다."
-        : null;
+        : undefined;
 
+    function renderRow(item: Disposal) {
+        return (
+            <tr key={item.disposalId}>
+                <td>{formatDateTime(item.disposalReqAt)}</td>
+                <td>{item.ingredientName ?? "—"}</td>
+                <td>{formatNumber(item.disposalQuantity)}</td>
+                <td className="price">{formatNumber(item.disposalPrice)}원</td>
+                <td>{item.disposalType ?? "—"}</td>
+                <td>{item.processingMethod ?? "—"}</td>
+                <td><span className={statusClass(item.disposalStatus)}>{item.disposalStatus ?? "—"}</span></td>
+                <td>{formatDateTime(item.checkAt)}</td>
+                <td><button onClick={() => setDetailId(item.disposalId)}>상세</button></td>
+            </tr>
+        );
+    }
+        
     return (
         <div className="disposal-page">
 
@@ -159,39 +179,8 @@ export default function StoreDisposal() {
 
                 <div className="list-table">
                     <table>
-                        <thead>
-                            <tr>
-                                <th>요청일시</th>
-                                <th>식재료명</th>
-                                <th>폐기수량</th>
-                                <th>폐기비용</th>
-                                <th>폐기 유형</th>
-                                <th>처리 방식</th>
-                                <th>처리상태</th>
-                                <th>처리일시</th>
-                                <th>상세</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {message && (
-                                <tr className="message"><td colSpan={9}>{message}</td></tr>
-                            )}
-
-                            {!error && list.map(item => (
-                                <tr key={item.disposalId}>
-                                    <td>{formatDateTime(item.disposalReqAt)}</td>
-                                    <td>{item.ingredientName ?? "—"}</td>
-                                    <td>{formatNumber(item.disposalQuantity)}</td>
-                                    <td className="price">{formatNumber(item.disposalPrice)}원</td>
-                                    <td>{item.disposalType ?? "—"}</td>
-                                    <td>{item.processingMethod ?? "—"}</td>
-                                    <td><span className={statusClass(item.disposalStatus)}>{item.disposalStatus ?? "—"}</span></td>
-                                    <td>{formatDateTime(item.checkAt)}</td>
-                                    <td><button onClick={() => setDetailId(item.disposalId)}>상세</button></td>
-                                </tr>
-                            ))}
-                        </tbody>
+                        <TableHead columns={STORE_COLUMNS}/>
+                        <TableBody list={error ? [] : list} colSpan={STORE_COLUMNS.length} message={message} renderRow={renderRow}/>                   
                     </table>
                 </div>
 
