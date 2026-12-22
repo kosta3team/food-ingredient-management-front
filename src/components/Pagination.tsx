@@ -1,4 +1,4 @@
-import type { PageResult } from "../utils/types";
+import type { PageResult } from "../types/common";
 import { formatNumber } from "../utils/format";
 import "./Pagination.css";
 
