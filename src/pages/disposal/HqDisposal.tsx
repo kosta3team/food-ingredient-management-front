@@ -1,5 +1,5 @@
 // 본사 폐기 목록 (기존 hqDisposalList.html + hqDisposal.js)
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useState } from "react";
 import api from "../../utils/api";
 import { formatDateTime, formatNumber, statusClass } from "../../utils/format";
 import type { PageResult } from "../../types/common";
@@ -10,6 +10,8 @@ import "./Disposal.css";
 import SummaryCard from "../../components/SummaryCard";
 import TableHead from "./components/TableHead";
 import TableBody from "./components/TableBody";
+import ListHeader from "../../components/ListHeader";
+import SearchFilter from "../../components/SearchFilter";
 
 // 검색 조건 기본값 (name 속성과 서버 파라미터 이름이 같다)
 const INITIAL_FILTER = {
@@ -31,8 +33,6 @@ interface Summary {
     todayDisposalCount: number;
     todayDisposalPrice: number;
 }
-
-type InputEvent = ChangeEvent<HTMLInputElement | HTMLSelectElement>;
 
 export default function HqDisposal() {
     const [filter, setFilter] = useState(INITIAL_FILTER);
@@ -79,21 +79,21 @@ export default function HqDisposal() {
     };
 
     // 입력값 변경
-    const change = (e: InputEvent) => {
-        setFilter({ ...filter, [e.target.name]: e.target.value });
+    const change = (name: string, value: string) => {
+        setFilter({ ...filter, [name]: value });
     };
 
     // 정렬, 표시 개수는 바꾸자마자 다시 조회
-    const changeAndSearch = (e: InputEvent) => {
-        const next = { ...filter, [e.target.name]: e.target.value };
+    const changeAndSearch = (name: string, value: string) => {
+        const next = { ...filter, [name]: value }; // 바뀐 값이 반영된 새 검색 조건
         setFilter(next);
-        search(1, next);
+        search(1, next); // setFilter는 바로 반영되지 않아서 next로 조회
     };
 
     const list = result?.list ?? [];
     const message = error ? "목록을 불러오는 중 오류가 발생했습니다."
         : result && list.length === 0 ? "조회된 폐기 내역이 없습니다."
-        : undefined;
+            : undefined;
 
     function renderRow(item: Disposal) {
         return (
@@ -112,6 +112,46 @@ export default function HqDisposal() {
         );
     }
 
+    // 검색 조건 입력칸 (SearchFilter 안에 들어감)
+    function renderSearchFields() {
+        return (
+            <>
+                <label>
+                    직영점
+                    <input name="storeName" value={filter.storeName} onChange={e => change(e.target.name, e.target.value)} placeholder="직영점을 입력하세요" />
+                </label>
+
+                <label>
+                    식재료명
+                    <input name="ingredientName" value={filter.ingredientName} onChange={e => change(e.target.name, e.target.value)} placeholder="식재료명을 입력하세요" />
+                </label>
+
+                <label>
+                    처리 상태
+                    <select name="disposalStatus" value={filter.disposalStatus} onChange={e => change(e.target.name, e.target.value)}>
+                        <option value="">전체</option>
+                        <option>요청</option>
+                        <option>승인</option>
+                        <option>거절</option>
+                        <option>완료</option>
+                    </select>
+                </label>
+
+                <label className="period">
+                    요청기간
+                    <div>
+                        <input type="date" name="startDate" value={filter.startDate} onChange={e => change(e.target.name, e.target.value)} />
+                        ~
+                        <input type="date" name="endDate" value={filter.endDate} onChange={e => change(e.target.name, e.target.value)} />
+                        <button className="toggle" onClick={() => setShowAdvanced(!showAdvanced)}>
+                            {showAdvanced ? "−" : "+"}
+                        </button>
+                    </div>
+                </label>
+            </>
+        );
+    }
+
     return (
         <div className="disposal-page">
             {/* 상단 요약 */}
@@ -123,52 +163,14 @@ export default function HqDisposal() {
 
             {/* 검색 조건 */}
             <section className="box">
-                <div className="filters">
-                    <label>
-                        직영점
-                        <input name="storeName" value={filter.storeName} onChange={change} placeholder="직영점을 입력하세요" />
-                    </label>
-
-                    <label>
-                        식재료명
-                        <input name="ingredientName" value={filter.ingredientName} onChange={change} placeholder="식재료명을 입력하세요" />
-                    </label>
-
-                    <label>
-                        처리 상태
-                        <select name="disposalStatus" value={filter.disposalStatus} onChange={change}>
-                            <option value="">전체</option>
-                            <option>요청</option>
-                            <option>승인</option>
-                            <option>거절</option>
-                            <option>완료</option>
-                        </select>
-                    </label>
-
-                    <label className="period">
-                        요청기간
-                        <div>
-                            <input type="date" name="startDate" value={filter.startDate} onChange={change} />
-                            ~
-                            <input type="date" name="endDate" value={filter.endDate} onChange={change} />
-                            <button className="toggle" onClick={() => setShowAdvanced(!showAdvanced)}>
-                                {showAdvanced ? "−" : "+"}
-                            </button>
-                        </div>
-                    </label>
-
-                    <div className="actions">
-                        <button onClick={() => setFilter(INITIAL_FILTER)}>초기화</button>
-                        <button className="primary" onClick={() => search(1)}>검색</button>
-                    </div>
-                </div>
+                <SearchFilter onReset={() => setFilter(INITIAL_FILTER)} onSearch={() => search(1)}>{renderSearchFields()}</SearchFilter>
 
                 {/* 상세 검색 */}
                 {showAdvanced && (
                     <div className="filters advanced">
                         <label>
                             폐기 유형
-                            <select name="disposalType" value={filter.disposalType} onChange={change}>
+                            <select name="disposalType" value={filter.disposalType} onChange={e => change(e.target.name, e.target.value)}>
                                 <option value="">전체</option>
                                 {disposalTypes.map(type => <option key={type}>{type}</option>)}
                             </select>
@@ -176,7 +178,7 @@ export default function HqDisposal() {
 
                         <label>
                             폐기 시기
-                            <select name="processingMethod" value={filter.processingMethod} onChange={change}>
+                            <select name="processingMethod" value={filter.processingMethod} onChange={e => change(e.target.name, e.target.value)}>
                                 <option value="">전체</option>
                                 <option>정기폐기</option>
                                 <option>수시폐기</option>
@@ -188,31 +190,7 @@ export default function HqDisposal() {
 
             {/* 목록 */}
             <section className="box list">
-                <div className="list-header">
-                    <div>
-                        <h2>폐기 목록</h2>
-                        <span>총 <strong>{formatNumber(result?.total)}</strong>건</span>
-                    </div>
-
-                    <div>
-                        <label>
-                            요청일시
-                            <select name="sortType" value={filter.sortType} onChange={changeAndSearch}>
-                                <option value="desc">최신순</option>
-                                <option value="asc">오래된순</option>
-                            </select>
-                        </label>
-
-                        <label>
-                            몇 개씩 보기
-                            <select name="size" value={filter.size} onChange={changeAndSearch}>
-                                <option value="5">5개</option>
-                                <option value="10">10개</option>
-                                <option value="15">15개</option>
-                            </select>
-                        </label>
-                    </div>
-                </div>
+                <ListHeader title="폐기 목록" total={result?.total} sortType={filter.sortType} size={filter.size} onChange={changeAndSearch} />
 
                 <div className="list-table">
                     <table>
@@ -223,7 +201,7 @@ export default function HqDisposal() {
 
                 <Pagination result={result} onChange={page => search(page)} />
             </section>
-
+            
             {detailId && <DisposalModal disposalId={detailId} onClose={closeDetail} />}
         </div>
     );

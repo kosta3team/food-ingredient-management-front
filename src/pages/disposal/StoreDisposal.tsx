@@ -1,5 +1,5 @@
 // 직영점 폐기 목록 (기존 storeDisposalList.html + storeDisposal.js)
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useState } from "react";
 import api from "../../utils/api";
 import { formatDateTime, formatNumber, statusClass } from "../../utils/format";
 import type { PageResult } from "../../types/common";
@@ -8,6 +8,8 @@ import Pagination from "../../components/Pagination";
 import DisposalModal from "./DisposalModal";
 import "./Disposal.css";
 import SummaryCard from "../../components/SummaryCard";
+import ListHeader from "../../components/ListHeader";
+import SearchFilter from "../../components/SearchFilter";
 import TableHead from "./components/TableHead";
 import TableBody from "./components/TableBody";
 
@@ -24,7 +26,6 @@ const INITIAL_FILTER = {
 
 const STORE_COLUMNS = ["요청일시", "식재료명", "폐기수량", "폐기비용", "폐기 유형", "처리 방식", "처리상태", "처리일시", "상세"];
 
-type InputEvent = ChangeEvent<HTMLInputElement | HTMLSelectElement>;
 
 export default function StoreDisposal() {
     const [filter, setFilter] = useState(INITIAL_FILTER);
@@ -66,15 +67,15 @@ export default function StoreDisposal() {
     };
 
     // 입력값 변경
-    const change = (e: InputEvent) => {
-        setFilter({ ...filter, [e.target.name]: e.target.value });
+    const change = (name:string, value:string) => {
+        setFilter({ ...filter, [name]: value });
     };
 
     // 정렬, 표시 개수는 바꾸자마자 다시 조회
-    const changeAndSearch = (e: InputEvent) => {
-        const next = { ...filter, [e.target.name]: e.target.value };
+    const changeAndSearch = (name: string, value: string) => {
+        const next = { ...filter, [name]: value }; // 바뀐 값이 반영된 새 검색 조건
         setFilter(next);
-        search(1, next);
+        search(1, next); // setFilter는 바로 반영되지 않아서 next로 조회
     };
 
     const list = result?.list ?? [];
@@ -98,96 +99,74 @@ export default function StoreDisposal() {
         );
     }
         
+    // 검색 조건 입력칸 (SearchFilter 안에 들어감)
+    function renderSearchFields() {
+        return (
+            <>
+                <label>
+                    식재료명
+                    <input name="ingredientName" value={filter.ingredientName} onChange={e => change(e.target.name, e.target.value)} placeholder="식재료명을 입력하세요" />
+                </label>
+
+                <label>
+                    처리 상태
+                    <select name="disposalStatus" value={filter.disposalStatus} onChange={e => change(e.target.name, e.target.value)}>
+                        <option value="">전체</option>
+                        <option>요청</option>
+                        <option>승인</option>
+                        <option>거절</option>
+                        <option>완료</option>
+                    </select>
+                </label>
+
+                <label>
+                    처리 방법
+                    <select name="processingMethod" value={filter.processingMethod} onChange={e => change(e.target.name, e.target.value)}>
+                        <option value="">전체</option>
+                        <option>수시폐기</option>
+                        <option>정기폐기</option>
+                    </select>
+                </label>
+
+                <label className="period">
+                    기간
+                    <div>
+                        <input type="date" name="startDate" value={filter.startDate} onChange={e => change(e.target.name, e.target.value)} />
+                        ~
+                        <input type="date" name="endDate" value={filter.endDate} onChange={e => change(e.target.name, e.target.value)} />
+                    </div>
+                </label>
+            </>
+        );
+    }
+
     return (
         <div className="disposal-page">
 
-            {/* 상단 요약 */}
+            {/* 상단 카드 */}
             <section className="summary">
                 <SummaryCard title="확인 필요한 폐기 건수" value={needToUpdateCount} unit="건" />
             </section>
 
             {/* 검색 조건 */}
             <section className="box">
-                <div className="filters">
-                    <label>
-                        식재료명
-                        <input name="ingredientName" value={filter.ingredientName} onChange={change} placeholder="식재료명을 입력하세요" />
-                    </label>
-
-                    <label>
-                        처리 상태
-                        <select name="disposalStatus" value={filter.disposalStatus} onChange={change}>
-                            <option value="">전체</option>
-                            <option>요청</option>
-                            <option>승인</option>
-                            <option>거절</option>
-                            <option>완료</option>
-                        </select>
-                    </label>
-
-                    <label>
-                        처리 방법
-                        <select name="processingMethod" value={filter.processingMethod} onChange={change}>
-                            <option value="">전체</option>
-                            <option>수시폐기</option>
-                            <option>정기폐기</option>
-                        </select>
-                    </label>
-
-                    <label className="period">
-                        기간
-                        <div>
-                            <input type="date" name="startDate" value={filter.startDate} onChange={change} />
-                            ~
-                            <input type="date" name="endDate" value={filter.endDate} onChange={change} />
-                        </div>
-                    </label>
-
-                    <div className="actions">
-                        <button onClick={() => setFilter(INITIAL_FILTER)}>초기화</button>
-                        <button className="primary" onClick={() => search(1)}>검색</button>
-                    </div>
-                </div>
+                <SearchFilter onReset={() => setFilter(INITIAL_FILTER)} onSearch={() => search(1)}>{renderSearchFields()}</SearchFilter>
             </section>
 
             {/* 목록 */}
             <section className="box list">
-                <div className="list-header">
-                    <div>
-                        <h2>직영점 폐기 목록</h2>
-                        <span>총 <strong>{formatNumber(result?.total)}</strong>건</span>
-                    </div>
-
-                    <div>
-                        <label>
-                            요청일시
-                            <select name="sortType" value={filter.sortType} onChange={changeAndSearch}>
-                                <option value="desc">최신순</option>
-                                <option value="asc">오래된순</option>
-                            </select>
-                        </label>
-
-                        <label>
-                            몇 개씩 보기
-                            <select name="size" value={filter.size} onChange={changeAndSearch}>
-                                <option value="5">5개</option>
-                                <option value="10">10개</option>
-                                <option value="15">15개</option>
-                            </select>
-                        </label>
-                    </div>
-                </div>
+                <ListHeader title="직영점 폐기 목록" total={result?.total} sortType={filter.sortType} size={filter.size} onChange={changeAndSearch}/>
 
                 <div className="list-table">
                     <table>
                         <TableHead columns={STORE_COLUMNS}/>
-                        <TableBody list={error ? [] : list} colSpan={STORE_COLUMNS.length} message={message} renderRow={renderRow}/>                   
+                        <TableBody list={error ? [] : list} colSpan={STORE_COLUMNS.length} message={message} renderRow={renderRow}/>
                     </table>
                 </div>
 
                 <Pagination result={result} onChange={page => search(page)} />
             </section>
-
+            
             {detailId && <DisposalModal disposalId={detailId} onClose={closeDetail} />}
         </div>
     );
