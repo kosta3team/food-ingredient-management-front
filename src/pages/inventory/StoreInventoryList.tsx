@@ -1,7 +1,6 @@
 // 직영점 재고 목록 (기존 storeInventoryList.html + storeInventoryList.js)
 import { useEffect, useState } from "react";
 import api from "../../utils/api";
-import { formatNumber } from "../../utils/format";
 import type { PageResult } from "../../types/common";
 import Pagination from "../../components/Pagination";
 import SearchFilter from "../../components/SearchFilter";
@@ -9,6 +8,7 @@ import Table from "../../components/Table";
 import ListTitle from "../../components/ListTitle";
 import TextFilter from "../../components/TextFilter";
 import type { StoreInventory } from "./inventoryTypes";
+import { quantityText } from "./inventoryUtils";
 import InventoryDetailModal from "./InventoryDetailModal";
 import InventoryDisposalModal from "./InventoryDisposalModal";
 import "../disposal/Disposal.css"; // 목록 화면 공통 모양을 임시로 빌려 씀
@@ -59,7 +59,7 @@ export default function StoreInventoryList() {
                 <td>{item.subCategoryName}</td>
                 <td>{item.ingredientName}</td>
                 <td>{item.storageType}</td>
-                <td>{formatNumber(item.currentQuantity)} {item.orderUnit}</td>
+                <td>{quantityText(item)}</td>
                 <td>{item.userName ?? "-"}</td>
                 <td><button onClick={() => setDetailId(item.ingredientId)}>상세 보기</button></td>
                 <td><button onClick={() => setDisposalTarget(item)}>폐기 요청</button></td>

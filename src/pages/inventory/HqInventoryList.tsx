@@ -1,7 +1,7 @@
 // 본사 재고 목록 (기존 hqInventoryList.html + hqInventoryList.js)
 import { useEffect, useState } from "react";
 import api from "../../utils/api";
-import { formatDateTime, formatNumber } from "../../utils/format";
+import { formatDateTime } from "../../utils/format";
 import type { PageResult } from "../../types/common";
 import Pagination from "../../components/Pagination";
 import SearchFilter from "../../components/SearchFilter";
@@ -9,6 +9,7 @@ import Table from "../../components/Table";
 import ListTitle from "../../components/ListTitle";
 import TextFilter from "../../components/TextFilter";
 import type { HqInventory } from "./inventoryTypes";
+import { quantityText } from "./inventoryUtils";
 import HqInventoryDetailModal from "./HqInventoryDetailModal";
 import InventoryDisposalModal from "./InventoryDisposalModal";
 import "../disposal/Disposal.css"; // 목록 화면 공통 모양을 임시로 빌려 씀
@@ -90,7 +91,7 @@ export default function HqInventoryList() {
                 <td>{item.storeName}</td>
                 <td>{item.ingredientName}</td>
                 <td>{item.storageType}</td>
-                <td>{formatNumber(item.currentQuantity)} {item.orderUnit}</td>
+                <td>{quantityText(item)}</td>
                 <td>{formatDateTime(item.storeAt)}</td>
                 <td>{formatDateTime(item.consumptionAt)}</td>
                 <td>{item.userName ?? "-"}</td>
