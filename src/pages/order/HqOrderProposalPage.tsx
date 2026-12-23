@@ -14,8 +14,7 @@ import {
   PROPOSAL_REASONS,
   REASON_MAX_LENGTH,
   toPageResult,
-  isOrderDay,
-  tomorrow,
+  nextOrderDay,
   won,
 } from './orderProposalData.ts';
 import {
@@ -54,11 +53,15 @@ function HqOrderProposalPage() {
   const [draft, setDraft] = useState<Filter>(EMPTY_FILTER); // 입력 중인 조건
   const [filter, setFilter] = useState<Filter>(EMPTY_FILTER); // 검색 버튼으로 적용된 조건
   const [page, setPage] = useState(1);
-  const [sortType, setSortType] = useState('desc'); // 제안번호 순 (desc 최신순)
+  const [sortType, setSortType] = useState('desc'); // 발주일자 순 (desc 최신순)
   const [size, setSize] = useState('5'); // ListHeader가 문자열로 줌
   const [isRegisterOpen, setRegisterOpen] = useState(false);
   // 응답일시는 상세 응답에 없어서 목록 값을 같이 넣는다
   const [detail, setDetail] = useState<(ProposalDetail & { respondedAt: string | null }) | null>(null);
+  const [isConfirming, setConfirming] = useState(false); // 상세 모달에서 한 번 더 묻는 중
+  const [isSaving, setSaving] = useState(false); // 처리 요청 중
+  const [actionError, setActionError] = useState(''); // 처리 실패 (모달 아래)
+  const [loadError, setLoadError] = useState(''); // 상세 조회 실패 (목록 위)
   const [toast, setToast] = useState('');
 
   useEffect(() => {
@@ -107,7 +110,10 @@ function HqOrderProposalPage() {
         if (filter.status !== '전체' && p.status !== filter.status) return false;
         return true;
       })
-      .sort((a, b) => (sortType === 'asc' ? a.id - b.id : b.id - a.id));
+      .sort((a, b) => {
+        const order = a.orderDate.localeCompare(b.orderDate) || a.id - b.id; // 발주일자가 같으면 제안번호 순
+        return sortType === 'asc' ? order : -order;
+      });
   }, [proposals, filter, sortType]);
 
   const result = toPageResult(filtered, page, Number(size));
@@ -129,10 +135,18 @@ function HqOrderProposalPage() {
     setPage(1);
   };
 
+  const closeDetail = () => {
+    if (isSaving) return; // 처리 중에는 닫지 않음
+    setDetail(null);
+    setConfirming(false);
+    setActionError('');
+  };
+
   const openDetail = (p: Proposal) => {
+    setLoadError('');
     getHqProposal(p.id)
       .then((info) => setDetail({ ...info, respondedAt: p.respondedAt }))
-      .catch((error) => alert(errorMessage(error, '발주 제안 상세를 불러오지 못했습니다.')));
+      .catch((error) => setLoadError(errorMessage(error, '발주 제안 상세를 불러오지 못했습니다.')));
   };
 
   const registered = (storeName: string) => {
@@ -143,13 +157,17 @@ function HqOrderProposalPage() {
   };
 
   const cancel = (id: number) => {
-    if (!confirm('해당 발주 제안을 취소하시겠습니까?')) return;
-
+    setActionError('');
+    setSaving(true);
     cancelProposal(id)
-      .then(() => setToast('발주 제안을 취소했습니다.'))
-      .catch((error) => alert(errorMessage(error, '발주 제안 취소에 실패했습니다.')))
-      .finally(() => {
+      .then(() => {
         setDetail(null);
+        setToast('발주 제안을 취소했습니다.');
+      })
+      .catch((error) => setActionError(errorMessage(error, '발주 제안 취소에 실패했습니다.')))
+      .finally(() => {
+        setSaving(false);
+        setConfirming(false);
         load();
       });
   };
@@ -178,16 +196,13 @@ function HqOrderProposalPage() {
   return (
     <div className="op-page">
       <div className="op-title-row">
-        <div className="op-title">
-          <h4>발주 제안 (본사)</h4>
-          <span className="op-role">본사</span>
-        </div>
         <button type="button" className="op-btn op-btn--primary" onClick={() => setRegisterOpen(true)}>
           발주 제안 등록
         </button>
       </div>
 
       {toast && <div className="op-toast">{toast}</div>}
+      {loadError && <div className="op-toast op-toast--error">{loadError}</div>}
 
       {/* 상태별 건수 */}
       <section className="summary">
@@ -238,32 +253,49 @@ function HqOrderProposalPage() {
 
       {/* 목록 */}
       <section className="box list">
-        <ListHeader title="발주 제안 목록" total={result.total} sortType={sortType} size={size} onChange={changeListOption} />
+        <ListHeader title="발주 제안 목록" total={result.total} sortType={sortType} sortLabel="발주일자" size={size} onChange={changeListOption} />
         <Table columns={HQ_COLUMNS} list={rows} message={rows.length === 0 ? listMessage : undefined} renderRow={renderRow} />
         <Pagination result={result} onChange={setPage} />
         <p className="op-note">발주수량은 입고단위(박스·팩 등), 재고 차감은 재고 기준단위(개/g/ml)를 사용합니다.</p>
       </section>
 
-      {isRegisterOpen && <RegisterModal onClose={() => setRegisterOpen(false)} onRegistered={registered} />}
+      {isRegisterOpen && <RegisterModal proposals={proposals} onClose={() => setRegisterOpen(false)} onRegistered={registered} />}
 
       {detail && (
         <Modal
-          title="발주 제안 상세 조회 (본사)"
+          title="발주 제안 상세 조회"
           size="xl"
-          onClose={() => setDetail(null)}
+          onClose={closeDetail}
           footer={
-            <>
-              <span className="op-hint">대기 중인 제안만 취소할 수 있습니다.</span>
-              <span className="op-spacer" />
-              {detail.status === '대기' && (
-                <button type="button" className="op-btn op-btn--outline-danger" onClick={() => cancel(detail.id)}>
-                  제안 취소
+            isConfirming ? (
+              <>
+                <b>{detail.storeName}에 보낸 제안을 취소할까요?</b>
+                <span className="op-spacer" />
+                <button type="button" className="op-btn op-btn--outline-secondary" disabled={isSaving} onClick={() => setConfirming(false)}>
+                  아니요
                 </button>
-              )}
-              <button type="button" className="op-btn op-btn--outline-secondary" onClick={() => setDetail(null)}>
-                닫기
-              </button>
-            </>
+                <button type="button" className="op-btn op-btn--outline-danger" disabled={isSaving} onClick={() => cancel(detail.id)}>
+                  {isSaving ? '취소하는 중' : '취소하기'}
+                </button>
+              </>
+            ) : (
+              <>
+                {actionError ? (
+                  <span className="op-error">{actionError}</span>
+                ) : (
+                  <span className="op-hint">대기 중인 제안만 취소할 수 있습니다.</span>
+                )}
+                <span className="op-spacer" />
+                {detail.status === '대기' && (
+                  <button type="button" className="op-btn op-btn--outline-danger" onClick={() => setConfirming(true)}>
+                    제안 취소
+                  </button>
+                )}
+                <button type="button" className="op-btn op-btn--outline-secondary" onClick={closeDetail}>
+                  닫기
+                </button>
+              </>
+            )
           }
         >
           <section className="op-section">
@@ -304,13 +336,13 @@ function HqOrderProposalPage() {
 
 // ---------- 발주 제안 등록 (모달) ----------
 interface RegisterModalProps {
+  proposals: Proposal[]; // 이미 제안한 직영점을 막기 위함
   onClose: () => void;
   onRegistered: (storeName: string) => void;
 }
 
-function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
-  const orderDate = useMemo(() => tomorrow(), []); // 발주일 = 내일 (고르지 않음)
-  const canPropose = isOrderDay(orderDate); // 내일이 월·수·금일 때만 등록
+function RegisterModal({ proposals, onClose, onRegistered }: RegisterModalProps) {
+  const orderDate = useMemo(() => nextOrderDay(), []); // 발주일 = 다음 월·수·금 (고르지 않음)
   const [stores, setStores] = useState<Store[]>([]);
   const [ingredients, setIngredients] = useState<IngredientOption[]>([]);
   const [storeId, setStoreId] = useState(0);
@@ -320,6 +352,10 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
   const [error, setError] = useState('');
   const [isBusy, setBusy] = useState(false); // 품목 조회 중이거나 등록 중
   const requestNo = useRef(0); // 직영점·발주일을 연달아 바꾸면 마지막 응답만 쓰기 위함
+
+  // 같은 발주일에 대기·승인 제안이 있는 직영점은 선택 불가. 취소한 제안은 다시 가능 (서버도 같은 기준으로 검사)
+  const activeStatusOf = (storeName: string) =>
+    proposals.find((p) => p.storeName === storeName && p.orderDate === orderDate && (p.status === '대기' || p.status === '승인'))?.status;
 
   const usedIds = items.map((i) => i.ingredientId);
   const total = itemsTotal(items);
@@ -371,9 +407,8 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
   };
   const removeItem = (index: number) => setItems((list) => list.filter((_, i) => i !== index));
 
-  // 같은 발주일의 대기 제안 중복 여부는 서버가 검사
+  // 같은 발주일의 제안 중복 여부는 서버가 한 번 더 검사
   const submit = () => {
-    if (!canPropose) return setError('내일은 발주일(월·수·금)이 아니라 발주 제안을 등록할 수 없습니다.');
     const store = stores.find((s) => s.id === storeId);
     if (!store) return setError('직영점을 선택하세요.');
     if (items.length === 0) return setError('제안 품목을 하나 이상 넣으세요.');
@@ -398,7 +433,7 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
 
   return (
     <Modal
-      title="발주 제안 등록 (본사)"
+      title="발주 제안 등록"
       size="xl"
       onClose={onClose}
       footer={
@@ -411,32 +446,23 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
         </>
       }
     >
-      {!canPropose && (
-        <div className="op-alert">
-          내일({fmtDate(orderDate)})은 발주일(월·수·금)이 아니라 발주 제안을 등록할 수 없습니다. 발주일 전날(일·화·목)에 등록하세요.
-        </div>
-      )}
       <section className="op-section">
         <div className="op-section-title">제안 정보</div>
         <div className="op-fields">
           <label className="op-field">
             <span>직영점</span>
-            <select
-              className="op-control"
-              value={storeId}
-              disabled={!canPropose}
-              onChange={(e) => fillItems(Number(e.target.value))}
-            >
+            <select className="op-control" value={storeId} onChange={(e) => fillItems(Number(e.target.value))}>
               <option value={0}>직영점 선택</option>
               {stores.map((s) => (
-                <option key={s.id} value={s.id}>
+                <option key={s.id} value={s.id} disabled={activeStatusOf(s.name) !== undefined}>
                   {s.name}
+                  {activeStatusOf(s.name) && ` (제안 ${activeStatusOf(s.name)})`}
                 </option>
               ))}
             </select>
           </label>
           <label className="op-field">
-            <span>발주일 (내일)</span>
+            <span>발주일 (다음 월·수·금)</span>
             <input className="op-control" value={fmtDate(orderDate)} readOnly />
           </label>
           <label className="op-field">
@@ -547,13 +573,11 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
               {items.length === 0 && (
                 <tr>
                   <td colSpan={8} className="op-empty">
-                    {!canPropose
-                      ? '내일은 발주일이 아니라 등록할 수 없습니다.'
-                      : !storeId
-                        ? '직영점을 선택하면 지난주 같은 요일 발주 품목을 불러옵니다.'
-                        : isBusy
-                          ? '불러오는 중입니다.'
-                          : '지난주 같은 요일 발주가 없습니다. 품목을 직접 추가하세요.'}
+                    {!storeId
+                      ? '직영점을 선택하면 지난주 같은 요일 발주 품목을 불러옵니다.'
+                      : isBusy
+                        ? '불러오는 중입니다.'
+                        : '지난주 같은 요일 발주가 없습니다. 품목을 직접 추가하세요.'}
                   </td>
                 </tr>
               )}
@@ -577,7 +601,7 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
         <span>
           총 금액: <b className="op-total">{won(total)}</b>
         </span>
-        <button type="button" className="op-btn op-btn--primary" disabled={isBusy || !canPropose} onClick={submit}>
+        <button type="button" className="op-btn op-btn--primary" disabled={isBusy} onClick={submit}>
           발주 제안 요청
         </button>
       </div>

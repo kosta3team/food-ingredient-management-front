@@ -6,9 +6,9 @@ import type { Proposal, ProposalDetail, StoreFilter } from './orderProposalData'
 import { STATUSES, fmtDate, fmtDateTime, fmtShortDateTime, nowText, won } from './orderProposalData';
 import { approveProposal, errorMessage, getPendingCount, getStoreProposal, getStoreProposals } from './orderProposalApi';
 import { InfoGrid, Modal, ProposalItemsTable, StatusBadge } from './components/OrderProposalParts';
-import { OrderListHeader } from './components/OrderParts';
 import SummaryCard from '../../components/SummaryCard';
 import SearchFilter from '../../components/SearchFilter';
+import ListHeader from '../../components/ListHeader';
 import Table from '../../components/Table';
 import Pagination from '../../components/Pagination';
 
@@ -24,8 +24,13 @@ function StoreOrderProposalPage() {
   const [draft, setDraft] = useState<StoreFilter>(EMPTY_FILTER);
   const [filter, setFilter] = useState<StoreFilter>(EMPTY_FILTER);
   const [page, setPage] = useState(1); // 백엔드 @RequestParam page
+  const [sortType, setSortType] = useState('desc'); // 발주일자 순 (desc 최신순)
   const [size, setSize] = useState('5'); // 백엔드 @RequestParam size (기본 5)
   const [detail, setDetail] = useState<ProposalDetail | null>(null);
+  const [isConfirming, setConfirming] = useState(false); // 상세 모달에서 한 번 더 묻는 중
+  const [isSaving, setSaving] = useState(false); // 처리 요청 중
+  const [actionError, setActionError] = useState(''); // 처리 실패 (모달 아래)
+  const [loadError, setLoadError] = useState(''); // 상세 조회 실패 (목록 위)
   const [toast, setToast] = useState('');
 
   useEffect(() => {
@@ -37,7 +42,7 @@ function StoreOrderProposalPage() {
   // 목록 조회 (조건, 페이지, 표시 개수가 바뀌거나 승인한 뒤)
   useEffect(() => {
     let ignore = false; // 연달아 바꾸면 마지막 응답만 사용
-    getStoreProposals(filter, page, Number(size))
+    getStoreProposals(filter, sortType, page, Number(size))
       .then((info) => {
         if (ignore) return;
         setResult(info);
@@ -51,7 +56,7 @@ function StoreOrderProposalPage() {
     return () => {
       ignore = true;
     };
-  }, [filter, page, size, reloadKey]);
+  }, [filter, sortType, page, size, reloadKey]);
 
   useEffect(() => {
     getPendingCount()
@@ -72,27 +77,40 @@ function StoreOrderProposalPage() {
     setFilter(EMPTY_FILTER);
     setPage(1);
   };
-  // 몇 개씩 보기를 바꾸면 1페이지부터 다시
-  const changeSize = (next: string) => {
-    setSize(next);
+  // 정렬·몇 개씩 보기를 바꾸면 1페이지부터 다시 (ListHeader가 바뀐 select의 name, 값을 줌)
+  const changeListOption = (name: string, value: string) => {
+    if (name === 'sortType') setSortType(value);
+    if (name === 'size') setSize(value);
     setPage(1);
   };
 
+  const closeDetail = () => {
+    if (isSaving) return; // 처리 중에는 닫지 않음
+    setDetail(null);
+    setConfirming(false);
+    setActionError('');
+  };
+
   const openDetail = (id: number) => {
+    setLoadError('');
     getStoreProposal(id)
       .then(setDetail)
-      .catch((error) => alert(errorMessage(error, '발주 제안 상세를 불러오지 못했습니다.')));
+      .catch((error) => setLoadError(errorMessage(error, '발주 제안 상세를 불러오지 못했습니다.')));
   };
 
   // 승인: 제안 수량 그대로 발주 요청 등록 (응답기한 검사·발주 등록은 서버에서 한 트랜잭션으로)
   const approve = (id: number) => {
-    if (!confirm('해당 발주 제안을 승인하시겠습니까? 제안 수량 그대로 발주가 등록됩니다.')) return;
-
+    setActionError('');
+    setSaving(true);
     approveProposal(id)
-      .then(() => setToast('승인했습니다. 발주 요청이 등록되었습니다.'))
-      .catch((error) => alert(errorMessage(error, '발주 제안 승인에 실패했습니다.')))
-      .finally(() => {
+      .then(() => {
         setDetail(null);
+        setToast('승인했습니다. 발주 요청이 등록되었습니다.');
+      })
+      .catch((error) => setActionError(errorMessage(error, '발주 제안 승인에 실패했습니다.')))
+      .finally(() => {
+        setSaving(false);
+        setConfirming(false);
         setReloadKey((key) => key + 1);
       });
   };
@@ -118,14 +136,8 @@ function StoreOrderProposalPage() {
 
   return (
     <div className="op-page op-page--tablet">
-      <div className="op-title-row">
-        <div className="op-title">
-          <h4>발주 제안 확인 (직영점)</h4>
-          <span className="op-role">직영점</span>
-        </div>
-      </div>
-
       {toast && <div className="op-toast">{toast}</div>}
+      {loadError && <div className="op-toast op-toast--error">{loadError}</div>}
 
       {/* 응답 대기 건수 */}
       <section className="summary">
@@ -170,30 +182,47 @@ function StoreOrderProposalPage() {
 
       {/* 목록 */}
       <section className="box list">
-        <OrderListHeader title="발주 제안 목록" total={result?.total} size={size} onSizeChange={changeSize} />
+        <ListHeader title="발주 제안 목록" total={result?.total} sortType={sortType} sortLabel="발주일자" size={size} onChange={changeListOption} />
         <Table columns={STORE_COLUMNS} list={rows} message={rows.length === 0 ? listMessage : undefined} renderRow={renderRow} />
         <Pagination result={result} onChange={setPage} />
       </section>
 
       {detail && (
         <Modal
-          title="발주 제안 상세 (직영점)"
+          title="발주 제안 상세"
           size="lg"
-          onClose={() => setDetail(null)}
+          onClose={closeDetail}
           footer={
-            <>
-              {canApprove && <span className="op-hint">승인하면 제안 수량 그대로 발주 요청이 등록됩니다.</span>}
-              {detail.status === '대기' && !canApprove && <span className="op-hint">응답기한이 지나 승인할 수 없습니다.</span>}
-              <span className="op-spacer" />
-              <button type="button" className="op-btn op-btn--md op-btn--outline-secondary" onClick={() => setDetail(null)}>
-                닫기
-              </button>
-              {canApprove && (
-                <button type="button" className="op-btn op-btn--md op-btn--primary" onClick={() => approve(detail.id)}>
-                  승인
+            isConfirming ? (
+              <>
+                <b>총 {won(detail.total)}을 발주할까요?</b>
+                <span className="op-spacer" />
+                {/* 승인을 두 번 눌러도 바로 발주되지 않게, 승인 버튼이 있던 자리에 '아니요'를 둠 */}
+                <button type="button" className="op-btn op-btn--md op-btn--primary" disabled={isSaving} onClick={() => approve(detail.id)}>
+                  {isSaving ? '발주하는 중' : '발주하기'}
                 </button>
-              )}
-            </>
+                <button type="button" className="op-btn op-btn--md op-btn--outline-secondary" disabled={isSaving} onClick={() => setConfirming(false)}>
+                  아니요
+                </button>
+              </>
+            ) : (
+              <>
+                {actionError && <span className="op-error">{actionError}</span>}
+                {!actionError && canApprove && <span className="op-hint">승인하면 제안 수량 그대로 발주 요청이 등록됩니다.</span>}
+                {!actionError && detail.status === '대기' && !canApprove && (
+                  <span className="op-hint">응답기한이 지나 승인할 수 없습니다.</span>
+                )}
+                <span className="op-spacer" />
+                <button type="button" className="op-btn op-btn--md op-btn--outline-secondary" onClick={closeDetail}>
+                  닫기
+                </button>
+                {canApprove && (
+                  <button type="button" className="op-btn op-btn--md op-btn--primary" onClick={() => setConfirming(true)}>
+                    승인
+                  </button>
+                )}
+              </>
+            )
           }
         >
           <section className="op-section">

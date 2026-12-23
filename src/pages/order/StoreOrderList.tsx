@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import './orderProposal.css';
 import type { PageResult } from '../../types/common';
 import SearchFilter from '../../components/SearchFilter';
+import ListHeader from '../../components/ListHeader';
 import Table from '../../components/Table';
 import Pagination from '../../components/Pagination';
 import type { OrderRow, StoreOrderFilter } from './orderApi';
 import { ORDER_STATUSES, fmtOrderDateTime, getStoreOrders, orderSummary, priceText } from './orderApi';
-import { OrderListHeader, OrderStatusBadge } from './components/OrderParts';
+import { OrderStatusBadge } from './components/OrderParts';
 import StoreOrderDetailModal from './components/StoreOrderDetailModal';
 import StoreOrderRequestModal from './components/StoreOrderRequestModal';
 
@@ -19,6 +20,7 @@ function StoreOrderList() {
   const [draft, setDraft] = useState<StoreOrderFilter>(EMPTY_FILTER); // 입력 중인 조건
   const [filter, setFilter] = useState<StoreOrderFilter>(EMPTY_FILTER); // 검색 버튼으로 적용한 조건
   const [page, setPage] = useState(1);
+  const [sortType, setSortType] = useState('desc'); // 발주일시 순 (desc 최신순)
   const [size, setSize] = useState('10'); // 기존 화면과 같은 10개
   const [result, setResult] = useState<PageResult<OrderRow> | null>(null);
   const [listMessage, setListMessage] = useState('발주 내역을 불러오는 중입니다.');
@@ -37,7 +39,7 @@ function StoreOrderList() {
   // 목록 조회 (조건, 페이지, 표시 개수가 바뀌거나 저장 · 등록한 뒤)
   useEffect(() => {
     let ignore = false; // 연달아 바꾸면 마지막 응답만 사용
-    getStoreOrders(filter, page, Number(size))
+    getStoreOrders(filter, sortType, page, Number(size))
       .then((data) => {
         if (ignore) return;
         setResult(data);
@@ -51,7 +53,7 @@ function StoreOrderList() {
     return () => {
       ignore = true;
     };
-  }, [filter, page, size, reloadKey]);
+  }, [filter, sortType, page, size, reloadKey]);
 
   const rows = result?.list ?? [];
 
@@ -68,9 +70,10 @@ function StoreOrderList() {
     setFilter({ ...EMPTY_FILTER });
     setPage(1);
   };
-  // 몇 개씩 보기를 바꾸면 1페이지부터 다시
-  const changeSize = (next: string) => {
-    setSize(next);
+  // 정렬·몇 개씩 보기를 바꾸면 1페이지부터 다시 (ListHeader가 바뀐 select의 name, 값을 줌)
+  const changeListOption = (name: string, value: string) => {
+    if (name === 'sortType') setSortType(value);
+    if (name === 'size') setSize(value);
     setPage(1);
   };
 
@@ -87,6 +90,7 @@ function StoreOrderList() {
     setToast(`발주 등록이 완료되었습니다. (발주번호 ${orderId})`);
     setDraft(EMPTY_FILTER);
     setFilter({ ...EMPTY_FILTER });
+    setSortType('desc');
     setPage(1);
     setReloadKey((key) => key + 1);
   };
@@ -113,10 +117,9 @@ function StoreOrderList() {
   return (
     <div className="op-page op-page--tablet">
       <div className="op-title-row">
-        <div className="op-title">
-          <h4>발주 조회 (직영점)</h4>
-          <span className="op-role">직영점</span>
-        </div>
+        <button type="button" className="op-btn op-btn--primary" onClick={() => setRequestOpen(true)}>
+          발주 요청
+        </button>
       </div>
 
       {toast && <div className="op-toast">{toast}</div>}
@@ -156,11 +159,7 @@ function StoreOrderList() {
 
       {/* 목록 */}
       <section className="box list">
-        <OrderListHeader title="발주 목록" total={result?.total} size={size} onSizeChange={changeSize}>
-          <button type="button" className="op-btn op-btn--primary" onClick={() => setRequestOpen(true)}>
-            발주 요청
-          </button>
-        </OrderListHeader>
+        <ListHeader title="발주 목록" total={result?.total} sortType={sortType} sortLabel="발주일자" size={size} onChange={changeListOption} />
         <Table columns={COLUMNS} list={rows} message={rows.length === 0 ? listMessage : undefined} renderRow={renderRow} />
         <Pagination result={result} onChange={setPage} />
       </section>

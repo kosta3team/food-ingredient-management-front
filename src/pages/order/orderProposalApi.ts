@@ -172,7 +172,12 @@ export const addProposal = (storeId: number, orderDate: string, proposalReason: 
   });
 
 // ---------- 직영점 ----------
-export const getStoreProposals = (filter: StoreFilter, page: number, size: number): Promise<PageResult<Proposal>> =>
+export const getStoreProposals = (
+  filter: StoreFilter,
+  sortType: string,
+  page: number,
+  size: number,
+): Promise<PageResult<Proposal>> =>
   api
     .get<ProposalPageDTO>('/api/v1/store/orderProposalList', {
       // 값이 없는 조건(undefined)은 보내지 않는다
@@ -181,6 +186,7 @@ export const getStoreProposals = (filter: StoreFilter, page: number, size: numbe
         endDate: filter.to || undefined,
         proposalStatus: filter.status === '전체' ? undefined : filter.status,
         proposalId: filter.proposalId || undefined,
+        sortType,
         page,
         size,
       },

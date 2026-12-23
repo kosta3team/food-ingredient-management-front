@@ -38,38 +38,12 @@
   margin-bottom: 0;
 }
 
-/* 목록 머리 오른쪽 (버튼 · 몇 개씩 보기) */
-.op-list-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* 제목 */
+/* 화면 오른쪽 위 버튼 줄 */
 .op-title-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-bottom: 20px;
-}
-.op-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.op-title-row h4 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--op-text);
-}
-.op-role {
-  padding: 4px 10px;
-  border: 1px solid var(--op-border);
-  border-radius: 6px;
-  background: #f8f9fa;
-  font-size: 12px;
-  font-weight: 700;
 }
 
 /* 입력 (등록 모달) */
@@ -280,6 +254,11 @@
   border-radius: 6px;
   background: #d1e7dd;
   color: #0a3622;
+}
+.op-toast--error {
+  border-color: #f1aeb5;
+  background: #f8d7da;
+  color: #58151c;
 }
 .op-hint {
   color: var(--op-muted);

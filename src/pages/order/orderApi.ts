@@ -127,9 +127,9 @@ const compact = (params: Record<string, string | number>) =>
   Object.fromEntries(Object.entries(params).filter(([, value]) => value !== ''));
 
 // 본사
-export const getHqOrders = (filter: HqOrderFilter, page: number, size: number) =>
+export const getHqOrders = (filter: HqOrderFilter, sortType: string, page: number, size: number) =>
   api
-    .get<PageResult<OrderRow>>('/api/v1/hq/orders', { params: compact({ ...filter, page, size }) })
+    .get<PageResult<OrderRow>>('/api/v1/hq/orders', { params: compact({ ...filter, sortType, page, size }) })
     .then((res) => res.data);
 
 export const getHqOrderStatusCount = () =>
@@ -146,9 +146,9 @@ export const saveHqOrderStatus = (orderId: number, items: OrderStatusUpdate[]) =
     .then((res) => res.data);
 
 // 직영점
-export const getStoreOrders = (filter: StoreOrderFilter, page: number, size: number) =>
+export const getStoreOrders = (filter: StoreOrderFilter, sortType: string, page: number, size: number) =>
   api
-    .get<PageResult<OrderRow>>('/api/v1/store/orders', { params: compact({ ...filter, page, size }) })
+    .get<PageResult<OrderRow>>('/api/v1/store/orders', { params: compact({ ...filter, sortType, page, size }) })
     .then((res) => res.data);
 
 // 상세 기본 정보: 매장 발주 진행 현황에서 해당 발주를 찾음 (기존 storeOrderDetail.js 방식)

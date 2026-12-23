@@ -117,14 +117,15 @@ export function nextDay(ymd: string): string {
 // 응답기한 = 발주일 10:00
 export const deadlineOf = (orderDate: string) => `${orderDate} 10:00`;
 
-// 발주 제안의 발주일은 등록하는 날의 다음날로 고정
-export function tomorrow(): string {
+// 발주 제안의 발주일은 내일부터 가장 가까운 발주일(월·수·금)로 고정
+const ORDER_DAYS = [1, 3, 5];
+export function nextOrderDay(): string {
   const d = new Date();
-  d.setDate(d.getDate() + 1);
+  do {
+    d.setDate(d.getDate() + 1);
+  } while (!ORDER_DAYS.includes(d.getDay()));
   return toYmd(d);
 }
-// 발주일은 월·수·금만 (내일이 발주일이 아니면 그날은 제안을 등록할 수 없음)
-export const isOrderDay = (ymd: string) => [1, 3, 5].includes(toDate(ymd).getDay());
 
 // ── 페이지네이션 ─────────────────────────────────────────────
 // 본사 목록은 전체를 받아 화면에서 필터하므로, 잘라서 공통 PageResult를 만듭니다.
