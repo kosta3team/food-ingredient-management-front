@@ -64,7 +64,7 @@ export default function Sidebar() {
     };
 
     return (
-        <aside className="hq-sidebar p-3 d-flex flex-column justify-content-between">
+        <aside className={"hq-sidebar p-3 d-flex flex-column justify-content-between" + (claims.role === "STORE" ? " store-theme" : "")}>
 
             <div>
                 {/* 로고 */}
