@@ -179,6 +179,28 @@ body {
   border-color: #40516c !important;
 }
 
+/* 직영점 사이드바 색상 (본사는 위 남색 그대로) */
+.hq-sidebar.store-theme {
+  background: #0b5a2b;
+}
+
+.hq-sidebar.store-theme .nav-parent:hover,
+.hq-sidebar.store-theme .nav-submenu a:hover {
+  background: #1b7a44;
+}
+
+.hq-sidebar.store-theme .nav-submenu a {
+  color: #cfe8d8;
+}
+
+.hq-sidebar.store-theme .nav-submenu a:hover {
+  color: #fff;
+}
+
+.hq-sidebar.store-theme .sidebar-footer {
+  border-color: #2f7a4f !important;
+}
+
 
 
 /*
