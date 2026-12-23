@@ -73,8 +73,10 @@ export interface StoreFilter {
 
 export const STATUSES: ProposalStatus[] = ['대기', '승인', '만료', '취소'];
 
-// 제안 사유: 화면에서 고정값으로 보냄 (DB order_proposals.proposal_reason, VARCHAR 30)
-export const PROPOSAL_REASON = '지난주 발주·폐기 기준';
+// 제안 사유: 목록에서 고르거나 직접 입력 (DB order_proposals.proposal_reason, VARCHAR 30)
+export const PROPOSAL_REASONS = ['지난주 발주·폐기 기준', '폐기·품절 조정', '정기 조정'];
+export const CUSTOM_REASON = '직접 입력';
+export const REASON_MAX_LENGTH = 30;
 
 // ---------- 계산 · 표시 ----------
 export const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
@@ -115,16 +117,14 @@ export function nextDay(ymd: string): string {
 // 응답기한 = 발주일 10:00
 export const deadlineOf = (orderDate: string) => `${orderDate} 10:00`;
 
-// 앞으로의 발주일 (월·수·금)
-export function upcomingOrderDates(count = 6): string[] {
-  const out: string[] = [];
+// 발주 제안의 발주일은 등록하는 날의 다음날로 고정
+export function tomorrow(): string {
   const d = new Date();
-  while (out.length < count) {
-    d.setDate(d.getDate() + 1);
-    if ([1, 3, 5].includes(d.getDay())) out.push(toYmd(d));
-  }
-  return out;
+  d.setDate(d.getDate() + 1);
+  return toYmd(d);
 }
+// 발주일은 월·수·금만 (내일이 발주일이 아니면 그날은 제안을 등록할 수 없음)
+export const isOrderDay = (ymd: string) => [1, 3, 5].includes(toDate(ymd).getDay());
 
 // ── 페이지네이션 ─────────────────────────────────────────────
 // 본사 목록은 전체를 받아 화면에서 필터하므로, 잘라서 공통 PageResult를 만듭니다.

@@ -10,9 +10,12 @@ import {
   fmtShortDateTime,
   itemsTotal,
   nextDay,
-  PROPOSAL_REASON,
+  CUSTOM_REASON,
+  PROPOSAL_REASONS,
+  REASON_MAX_LENGTH,
   toPageResult,
-  upcomingOrderDates,
+  isOrderDay,
+  tomorrow,
   won,
 } from './orderProposalData.ts';
 import {
@@ -306,12 +309,14 @@ interface RegisterModalProps {
 }
 
 function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
-  const orderDates = useMemo(() => upcomingOrderDates(), []);
+  const orderDate = useMemo(() => tomorrow(), []); // 발주일 = 내일 (고르지 않음)
+  const canPropose = isOrderDay(orderDate); // 내일이 월·수·금일 때만 등록
   const [stores, setStores] = useState<Store[]>([]);
   const [ingredients, setIngredients] = useState<IngredientOption[]>([]);
   const [storeId, setStoreId] = useState(0);
-  const [orderDate, setOrderDate] = useState(orderDates[0]);
   const [items, setItems] = useState<DraftItem[]>([]);
+  const [reasonOption, setReasonOption] = useState(PROPOSAL_REASONS[0]); // 제안 사유 선택
+  const [customReason, setCustomReason] = useState(''); // '직접 입력'일 때
   const [error, setError] = useState('');
   const [isBusy, setBusy] = useState(false); // 품목 조회 중이거나 등록 중
   const requestNo = useRef(0); // 직영점·발주일을 연달아 바꾸면 마지막 응답만 쓰기 위함
@@ -329,17 +334,16 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
       .catch((e) => setError(errorMessage(e, '직영점·식재료 목록을 불러오지 못했습니다.')));
   }, []);
 
-  // 직영점이나 발주일을 고르면 지난주 같은 요일 발주로 품목을 채움
-  const fillItems = (nextStoreId: number, nextOrderDate: string) => {
+  // 직영점을 고르면 지난주 같은 요일 발주로 품목을 채움
+  const fillItems = (nextStoreId: number) => {
     const no = ++requestNo.current;
     setStoreId(nextStoreId);
-    setOrderDate(nextOrderDate);
     setItems([]);
     setError('');
     if (!nextStoreId) return setBusy(false);
 
     setBusy(true);
-    getLastWeekItems(nextStoreId, nextOrderDate)
+    getLastWeekItems(nextStoreId, orderDate)
       .then((list) => no === requestNo.current && setItems(list))
       .catch((e) => no === requestNo.current && setError(errorMessage(e, '지난주 발주를 불러오지 못했습니다.')))
       .finally(() => no === requestNo.current && setBusy(false));
@@ -369,14 +373,22 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
 
   // 같은 발주일의 대기 제안 중복 여부는 서버가 검사
   const submit = () => {
+    if (!canPropose) return setError('내일은 발주일(월·수·금)이 아니라 발주 제안을 등록할 수 없습니다.');
     const store = stores.find((s) => s.id === storeId);
     if (!store) return setError('직영점을 선택하세요.');
     if (items.length === 0) return setError('제안 품목을 하나 이상 넣으세요.');
-    if (items.some((i) => !Number.isInteger(i.qty) || i.qty < 1)) return setError('제안 수량은 1 이상의 정수여야 합니다.');
+    // 지난주 발주량만큼 통폐기된 품목은 계산 결과가 0으로 들어옴 → 어느 품목인지 알려 줌
+    const badQty = items.filter((i) => !Number.isInteger(i.qty) || i.qty < 1);
+    if (badQty.length > 0) {
+      return setError(`제안 수량이 1 미만인 품목이 있습니다: ${badQty.map((i) => i.name).join(', ')} (수량을 고치거나 삭제하세요)`);
+    }
+    const reason = reasonOption === CUSTOM_REASON ? customReason.trim() : reasonOption;
+    if (!reason) return setError('제안 사유를 입력하세요.');
+    if (reason.length > REASON_MAX_LENGTH) return setError(`제안 사유는 ${REASON_MAX_LENGTH}자 이내로 입력하세요.`);
 
     setError('');
     setBusy(true);
-    addProposal(storeId, orderDate, PROPOSAL_REASON, items) // 제안 사유는 입력받지 않고 고정값
+    addProposal(storeId, orderDate, reason, items)
       .then(() => onRegistered(store.name))
       .catch((e) => {
         setError(errorMessage(e, '발주 제안 등록에 실패했습니다.'));
@@ -399,12 +411,22 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
         </>
       }
     >
+      {!canPropose && (
+        <div className="op-alert">
+          내일({fmtDate(orderDate)})은 발주일(월·수·금)이 아니라 발주 제안을 등록할 수 없습니다. 발주일 전날(일·화·목)에 등록하세요.
+        </div>
+      )}
       <section className="op-section">
         <div className="op-section-title">제안 정보</div>
         <div className="op-fields">
           <label className="op-field">
             <span>직영점</span>
-            <select className="op-control" value={storeId} onChange={(e) => fillItems(Number(e.target.value), orderDate)}>
+            <select
+              className="op-control"
+              value={storeId}
+              disabled={!canPropose}
+              onChange={(e) => fillItems(Number(e.target.value))}
+            >
               <option value={0}>직영점 선택</option>
               {stores.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -414,14 +436,8 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
             </select>
           </label>
           <label className="op-field">
-            <span>발주일 (월·수·금)</span>
-            <select className="op-control" value={orderDate} onChange={(e) => fillItems(storeId, e.target.value)}>
-              {orderDates.map((d) => (
-                <option key={d} value={d}>
-                  {fmtDate(d)}
-                </option>
-              ))}
-            </select>
+            <span>발주일 (내일)</span>
+            <input className="op-control" value={fmtDate(orderDate)} readOnly />
           </label>
           <label className="op-field">
             <span>입고예정일자</span>
@@ -431,6 +447,38 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
             <span>응답기한</span>
             <input className="op-control" value={fmtDateTime(deadlineOf(orderDate))} readOnly />
           </label>
+          <label className="op-field">
+            <span>제안 사유</span>
+            <select
+              className="op-control"
+              value={reasonOption}
+              onChange={(e) => {
+                setReasonOption(e.target.value);
+                setError('');
+              }}
+            >
+              {[...PROPOSAL_REASONS, CUSTOM_REASON].map((r) => (
+                <option key={r}>{r}</option>
+              ))}
+            </select>
+          </label>
+          {reasonOption === CUSTOM_REASON && (
+            <label className="op-field op-field--wide">
+              <span>
+                직접 입력 <span className="op-hint">({customReason.length}/{REASON_MAX_LENGTH}자)</span>
+              </span>
+              <input
+                className="op-control"
+                value={customReason}
+                maxLength={REASON_MAX_LENGTH}
+                placeholder="제안 사유를 입력하세요"
+                onChange={(e) => {
+                  setCustomReason(e.target.value);
+                  setError('');
+                }}
+              />
+            </label>
+          )}
         </div>
       </section>
 
@@ -499,11 +547,13 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
               {items.length === 0 && (
                 <tr>
                   <td colSpan={8} className="op-empty">
-                    {!storeId
-                      ? '직영점을 선택하면 지난주 같은 요일 발주 품목을 불러옵니다.'
-                      : isBusy
-                        ? '불러오는 중입니다.'
-                        : '지난주 같은 요일 발주가 없습니다. 품목을 직접 추가하세요.'}
+                    {!canPropose
+                      ? '내일은 발주일이 아니라 등록할 수 없습니다.'
+                      : !storeId
+                        ? '직영점을 선택하면 지난주 같은 요일 발주 품목을 불러옵니다.'
+                        : isBusy
+                          ? '불러오는 중입니다.'
+                          : '지난주 같은 요일 발주가 없습니다. 품목을 직접 추가하세요.'}
                   </td>
                 </tr>
               )}
@@ -527,7 +577,7 @@ function RegisterModal({ onClose, onRegistered }: RegisterModalProps) {
         <span>
           총 금액: <b className="op-total">{won(total)}</b>
         </span>
-        <button type="button" className="op-btn op-btn--primary" disabled={isBusy} onClick={submit}>
+        <button type="button" className="op-btn op-btn--primary" disabled={isBusy || !canPropose} onClick={submit}>
           발주 제안 요청
         </button>
       </div>

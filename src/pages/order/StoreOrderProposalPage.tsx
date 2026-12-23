@@ -209,7 +209,7 @@ function StoreOrderProposalPage() {
                 [
                   ['제안일시', fmtDateTime(detail.proposedAt)],
                   ['담당자', detail.manager],
-                  null,
+                  ['제안 사유', detail.proposalReason],
                   ['총 금액', won(detail.total)],
                 ],
               ]}

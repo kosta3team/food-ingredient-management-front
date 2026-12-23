@@ -196,10 +196,27 @@ export function orderErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+// 시간대가 붙은 값(2026-12-19T22:00:00.000Z, +09:00 등)은 한국 시각으로 바꿈
+// 목록 · 진행 현황은 2026-12-21T07:00:00 처럼 한국 시각 그대로 오지만, 품목(Map) 조회는 UTC(Z)로 옴
+const KST = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+}); // → 2026-12-20 07:00
+const toKstLocal = (text: string) => {
+  if (!/(Z|[+-]\d{2}:?\d{2})$/.test(text)) return text;
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? text : KST.format(date);
+};
+
 // 2026-12-22T14:30:00 → 2026. 12. 22. 14:30 (날짜만 오면 2026. 12. 22.)
 export function fmtOrderDateTime(value: string | null | undefined): string {
   if (!value) return '-';
-  const text = String(value);
+  const text = toKstLocal(String(value));
   const dateTime = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(text);
   if (dateTime) return `${dateTime[1]}. ${dateTime[2]}. ${dateTime[3]}. ${dateTime[4]}:${dateTime[5]}`;
   const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
@@ -218,11 +235,12 @@ export function fmtOrderDateTime(value: string | null | undefined): string {
   });
 }
 
-// 날짜 입력칸 값 (YYYY-MM-DD)
-export const toDateInput = (value: string | null | undefined) => (value ? String(value).substring(0, 10) : '');
+// 날짜 입력칸 값 (YYYY-MM-DD, 한국 날짜)
+export const toDateInput = (value: string | null | undefined) => (value ? toKstLocal(String(value)).substring(0, 10) : '');
 
-// 날짜 입력칸 값 → 서버 저장 형식 (기존과 같은 한국 시간 자정)
-const toKstDateTime = (ymd: string) => (ymd ? `${ymd}T00:00:00.000+09:00` : null);
+// 날짜 입력칸 값 → 서버 저장 형식
+// 서버 필드가 LocalDateTime 이라 시간대(+09:00)를 붙이면 읽지 못함 (400 → /error 차단으로 403)
+const toKstDateTime = (ymd: string) => (ymd ? `${ymd}T00:00:00` : null);
 
 export const priceText = (value: number | null | undefined) => (value == null ? '-' : won(Number(value)));
 

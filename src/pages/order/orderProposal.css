@@ -87,6 +87,9 @@
   font-size: 14px;
   font-weight: 600;
 }
+.op-field--wide {
+  grid-column: span 2;
+}
 .op-control {
   width: 100%;
   height: 31px;
