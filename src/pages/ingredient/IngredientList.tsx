@@ -5,16 +5,18 @@ import { formatNumber } from "../../utils/format";
 import type { PageResult } from "../../types/common";
 import Pagination from "../../components/Pagination";
 import SearchFilter from "../../components/SearchFilter";
-import ListTitle from "../../components/ListTitle";
 import TextFilter from "../../components/TextFilter";
+import IngredientListHeader from "./components/IngredientListHeader";
 import type { Ingredient, IngredientDetail } from "./ingredientTypes";
 import IngredientDetailModal from "./IngredientDetailModal";
 import IngredientFormModal from "./IngredientFormModal";
 import "../disposal/Disposal.css"; // 목록 화면 공통 모양을 임시로 빌려 씀
+import "./ingredient.css";
 
 // 검색 조건 기본값 (name 속성과 서버 파라미터 이름이 같다)
 const INITIAL_FILTER = {
     ingredientName: "",
+    size: "10",
 };
 
 export default function IngredientList() {
@@ -44,6 +46,13 @@ export default function IngredientList() {
     // 입력값 변경
     const change = (name: string, value: string) => {
         setFilter({ ...filter, [name]: value });
+    };
+
+    // 표시 개수는 바꾸자마자 다시 조회
+    const changeAndSearch = (name: string, value: string) => {
+        const next = { ...filter, [name]: value }; // 바뀐 값이 반영된 새 검색 조건
+        setFilter(next);
+        search(1, next); // setFilter는 바로 반영되지 않아서 next로 조회
     };
 
     const list = result?.list ?? [];
@@ -89,7 +98,7 @@ export default function IngredientList() {
 
             {/* 목록 */}
             <section className="box list">
-                <ListTitle title="식재료 목록" total={result?.total} />
+                <IngredientListHeader title="식재료 목록" total={result?.total} size={filter.size} onChange={changeAndSearch} />
 
                 <div className="list-table">
                     <table>
@@ -134,9 +143,9 @@ export default function IngredientList() {
                 </div>
 
                 <Pagination result={result} onChange={page => search(page)} />
-                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 12 }}>
+                <div className="list-actions">
                     <button onClick={deleteSelected}>선택항목 삭제</button>
-                    <button onClick={() => setForm({ ingredient: null })}>식재료 등록</button>
+                    <button className="primary" onClick={() => setForm({ ingredient: null })}>식재료 등록</button>
                 </div>
             </section>
 

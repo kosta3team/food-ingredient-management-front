@@ -275,7 +275,7 @@ export default function IngredientFormModal({ ingredient, onClose }: Props) {
                         </section>
                     </div>
 
-                    <footer>
+                    <footer className="modal-actions">
                         <button type="button" onClick={() => onClose(false)}>취소</button>
                         <button type="submit" className="primary">{isEdit ? "수정" : "등록"}</button>
                     </footer>
