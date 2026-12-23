@@ -12,7 +12,7 @@ const HQ_MENU = [
     { icon: "🥬", title: "식재료 관리", links: [{ to: "/hq/ingredients", label: "식재료 조회" }] },
     { icon: "📊", title: "판매관리", links: [{ to: "/hq/sales", label: "판매 조회" }] },
     { icon: "🛒", title: "발주관리", links: [
-        { to: "/hq/orders", label: "발주 목록 조회" },
+        { to: "/hq/orders", label: "발주 조회" },
         { to: "/hq/proposals", label: "발주 제안 조회" }] },
 ];
 

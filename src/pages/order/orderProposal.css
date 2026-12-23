@@ -7,9 +7,13 @@
   --op-danger: #dc3545;
   --op-secondary: #6c757d;
   box-sizing: border-box;
-  min-height: 100vh;
+  /* 폐기 목록(.disposal-page)과 같은 배치: 화면 높이에 맞추고 남는 높이는 목록 카드가 차지 */
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  max-width: 1500px;
+  margin: 0 auto;
   padding: 24px;
-  background: #f5f6f8;
   color: var(--op-text);
   font-family: 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
   font-size: 14px;
@@ -23,64 +27,26 @@
   box-sizing: border-box;
 }
 
-/* 제목 */
+.op-page > * {
+  flex-shrink: 0;
+}
+.op-page > .list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 320px;
+  margin-bottom: 0;
+}
+
+/* 화면 오른쪽 위 버튼 줄 */
 .op-title-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-bottom: 20px;
 }
-.op-title-row h4 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--op-text);
-}
-.op-role {
-  padding: 4px 10px;
-  border: 1px solid var(--op-border);
-  border-radius: 6px;
-  background: #f8f9fa;
-  font-size: 12px;
-  font-weight: 700;
-}
 
-/* 카드 */
-.op-card {
-  margin-bottom: 16px;
-  padding: 16px;
-  border-radius: 6px;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-}
-.op-card-title,
-.op-section-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-/* 상태별 건수 */
-.op-kpis {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-.op-kpi-label {
-  color: var(--op-muted);
-  font-size: 14px;
-}
-.op-kpi-value {
-  margin-top: 4px;
-  font-size: 24px;
-  font-weight: 700;
-}
-
-/* 조회 조건 · 입력 */
+/* 입력 (등록 모달) */
 .op-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -94,6 +60,9 @@
 .op-field > span {
   font-size: 14px;
   font-weight: 600;
+}
+.op-field--wide {
+  grid-column: span 2;
 }
 .op-control {
   width: 100%;
@@ -114,12 +83,19 @@
 .op-control[readonly] {
   background: #f1f3f6;
 }
-.op-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
+.op-control:disabled {
+  background: #f1f3f6;
+  color: var(--op-muted);
 }
-
+.op-control--status {
+  width: 96px;
+}
+.op-control--date {
+  width: 150px;
+}
+.op-control--ingredient {
+  min-width: 180px;
+}
 /* 버튼 (sm · md) */
 .op-btn {
   display: inline-flex;
@@ -246,6 +222,7 @@
   color: #167451;
 }
 .op-status--canceled,
+.op-status--rejected,
 .op-result--waste {
   background: #fcebed;
   color: #ae3742;
@@ -254,64 +231,17 @@
   background: #e7f1ff;
   color: #0b5ed7;
 }
-
-/* 목록 카드 머리글: 왼쪽 '제목 · 총 N건' / 오른쪽 '몇 개씩 보기' + 버튼 */
-.op-list-toolbar {
-  flex-wrap: wrap;
-}
-.op-list-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.op-total-count {
-  color: var(--op-muted);
-  font-size: 14px;
-  font-weight: 400;
-}
-.op-total-count strong {
-  color: var(--op-text);
-}
-.op-list-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-.op-page-size {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--op-muted);
-  font-size: 14px;
-  font-weight: 400;
-  white-space: nowrap;
-}
-.op-control--sm {
-  width: auto;
-  min-width: 80px;
-}
-
-/* 페이지 번호 */
-.op-pagination {
-  display: flex;
-  justify-content: center;
-  gap: 4px;
-  margin-top: 16px;
-}
-/* 목록 아래 조회 범위 '1–5 / 총 12건' */
-.op-list-footer {
-  margin: 8px 0 0;
-  color: var(--op-muted);
-  font-size: 13px;
-  text-align: center;
+/* 발주 상태 (부분 · 완료) */
+.op-status--partial,
+.op-status--completed {
+  background: #e8f1ff;
+  color: #1d5fd6;
 }
 
 /* 안내 · 알림 */
 .op-alert {
-  margin-bottom: 16px;
-  padding: 12px 16px;
+  margin: -4px 0 16px;
+  padding: 10px 16px;
   border: 1px solid #ffe69c;
   border-radius: 6px;
   background: #fff3cd;
@@ -324,6 +254,11 @@
   border-radius: 6px;
   background: #d1e7dd;
   color: #0a3622;
+}
+.op-toast--error {
+  border-color: #f1aeb5;
+  background: #f8d7da;
+  color: #58151c;
 }
 .op-hint {
   color: var(--op-muted);
@@ -404,6 +339,15 @@
   padding: 16px;
   border: 1px solid #eef0f3;
   border-radius: 6px;
+}
+.op-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 700;
 }
 .op-section:last-child {
   margin-bottom: 0;
