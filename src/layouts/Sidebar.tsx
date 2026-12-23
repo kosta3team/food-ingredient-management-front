@@ -54,7 +54,7 @@ export default function Sidebar() {
     const day = String(today.getDate()).padStart(2, "0");
 
     const logout = () => {
-        axios.post("http://localhost:8881/auth/logout", {}, { withCredentials: true })
+        axios.post("http://localhost:8881/api/v1/auth/logout", {}, { withCredentials: true })
             .catch(error => {
                 console.log(error);
             }).finally(() => {

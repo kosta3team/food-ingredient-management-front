@@ -29,7 +29,7 @@ let reissuePromise: Promise<void> | null = null;
 
 const reissue = () => {
     if (!reissuePromise) {
-        reissuePromise = axios.post(API_BASE_URL + "/auth/reissue", {}, { withCredentials: true }) // RT 쿠키 전송
+        reissuePromise = axios.post(API_BASE_URL + "/api/v1/auth/reissue", {}, { withCredentials: true }) // RT 쿠키 전송
             .then(response => {
                 sessionStorage.setItem("__au__", response.headers.authorization);
             })
